@@ -37,7 +37,7 @@
 
   <worldbody>
     <body name="body" pos="0 0 0">
-      <inertial pos="0.0089518 -2.6845E-05 0.0018147" mass="0.302" fullinertia="3.3351e-05 0.00011701 0.00013517 3.1306e-08 4.5009e-07 -2.469e-08"/>
+      <inertial pos="0.0089518 -2.6845E-05 0.0018147" mass="0.351" fullinertia="3.87623e-05 0.000135995 0.000157102 3.63855e-08 5.23118e-07 -2.8696e-08"/>
       <freejoint name="root"/>
       <geom name="body_geom" mesh="body" rgba="1 1 1 1"/>
 

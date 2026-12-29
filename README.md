@@ -53,8 +53,8 @@ MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --all thigh=20 --deg -
 ```bash
 conda create -n my_quadruped_warp python=3.12 && conda activate my_quadruped_warp
 pip install -r requirements.txt && pip install -e . --no-deps
-# GPU を 1 枚に固定して学習
-CUDA_VISIBLE_DEVICES=1 python -m mjlab.scripts.train Xgo-Lite-Velocity-Flat --env.scene.num-envs 4096
+# GPU を 1 枚に固定して学習 (4096 並列でも VRAM は約 1 GB 未満)
+CUDA_VISIBLE_DEVICES=0 python -m mjlab.scripts.train Xgo-Lite-Velocity-Flat --env.scene.num-envs 4096
 python -m mjlab.scripts.play Xgo-Lite-Velocity-Flat --checkpoint-file <path>
 ```
 
@@ -64,5 +64,6 @@ mjlab は PyPI 版が MuJoCo 3.11 固定のため、MuJoCo 4.x 対応の main �
 
 ## 今後
 
-- MuJoCo の学習環境を作り直す (初期姿勢を Lite2 の立位に合わせる、など)
-- Lite2 実機での Sim2Real
+- 長めに学習して歩行を確認する (速度追従の誤差、足の接地パターン)
+- アクチュエータ (kp, kv, トルク上限) を実機のステップ応答から同定する
+- ドメインランダマイズと遅延の設定、実機へのデプロイ (Sim2Real)

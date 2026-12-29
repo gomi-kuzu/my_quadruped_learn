@@ -17,7 +17,9 @@ LEGS = ("FR", "FL", "RR", "RL")
 ARM_JOINTS = ("mainarm_joint", "forearm_joint")
 
 # shank body 座標系での足先 (q=0 で shank は +x 向き。メッシュ先端から算出)。
+# 左脚 (FL/RL) のメッシュは y が反転しているので符号を変える。
 FOOT_POS = (0.0668, 0.0188, 0.0)
+FOOT_Y_SIGN = {"FR": 1.0, "RR": 1.0, "FL": -1.0, "RL": -1.0}
 FOOT_RADIUS = 0.009
 # 胴体 (body) 座標系での IMU 位置 ≒ 重心。
 IMU_POS = (0.009, 0.0, 0.002)
@@ -41,15 +43,16 @@ def get_spec() -> mujoco.MjSpec:
 
   for leg in LEGS:
     shank = spec.body(f"{leg}_shank")
+    foot_pos = [FOOT_POS[0], FOOT_POS[1] * FOOT_Y_SIGN[leg], FOOT_POS[2]]
     shank.add_geom(
       name=f"{leg}_foot_collision",
       type=mujoco.mjtGeom.mjGEOM_SPHERE,
       size=[FOOT_RADIUS, 0, 0],
-      pos=list(FOOT_POS),
+      pos=foot_pos,
       rgba=[1, 0.3, 0.3, 1],
       group=3,
     )
-    shank.add_site(name=leg, pos=list(FOOT_POS), size=[0.004, 0, 0], group=5)
+    shank.add_site(name=leg, pos=foot_pos, size=[0.004, 0, 0], group=5)
 
   body = spec.body("body")
   body.add_site(name="imu", pos=list(IMU_POS), size=[0.005, 0, 0], group=5)
@@ -69,14 +72,15 @@ def get_spec() -> mujoco.MjSpec:
   return spec
 
 
-# 実機 Lite2 の立位に近い姿勢 [rad]。thigh +0.7 (≒40°) は実機の立位値、
-# shank は足先がほぼ真下に来る値 (要実機照合)。
+# 実機 Lite2 の基本立位 (実測 [rad])。lf=FL, rf=FR, rr=RR, lr=RL。
+# lower=shank, middle=thigh, upper=hip。z は足先の球が床に触れる高さ。
 INIT_STATE = EntityCfg.InitialStateCfg(
-  pos=(0.0, 0.0, 0.125),
+  pos=(0.0, 0.0, 0.1),
   joint_pos={
-    ".*_hip_joint": 0.0,
-    ".*_thigh_joint": 0.7,
-    ".*_shank_joint": 0.7,
+    "FL_hip_joint": 0.0061, "FL_thigh_joint": 0.6728, "FL_shank_joint": 0.0595,
+    "FR_hip_joint": 0.0103, "FR_thigh_joint": 0.6728, "FR_shank_joint": 0.0759,
+    "RR_hip_joint": 0.0103, "RR_thigh_joint": 0.8042, "RR_shank_joint": 0.0595,
+    "RL_hip_joint": 0.0061, "RL_thigh_joint": 0.8042, "RL_shank_joint": 0.0595,
   },
   joint_vel={".*": 0.0},
 )
