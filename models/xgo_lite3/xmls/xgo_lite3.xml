@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mujoco model="xgo_lite3">
+  <compiler angle="radian" meshdir="assets/" autolimits="true"/>
+
+  <option gravity="0 0 -9.81" integrator="RK4"/>
+
+  <default>
+    <geom contype="1" conaffinity="2" type="mesh"/>
+    <joint damping="0.01" frictionloss="0.001" armature="0.001"/>
+
+    <default class="joint_motor">
+      <geom contype="1" conaffinity="0" condim="1"/>
+      <joint damping="0.04" frictionloss="0.001" armature="0.002"/>
+      <position kp="1.2" kv="0.04" forcerange="-0.5 0.5" ctrlrange="-1.57 1.57"/>
+    </default>
+  </default>
+
+  <asset>
+    <mesh name="body" file="body.STL"/>
+    <mesh name="mainarm" file="mainarm.STL"/>
+    <mesh name="forearm" file="forearm.STL"/>
+    <mesh name="L_calw" file="L_calw.STL"/>
+    <mesh name="R_claw" file="R_claw.STL"/>
+    <mesh name="FR_hip" file="FR_hip.STL"/>
+    <mesh name="FR_thigh" file="FR_thigh.STL"/>
+    <mesh name="FR_shank" file="FR_shank.STL"/>
+    <mesh name="FL_hip" file="FL_hip.STL"/>
+    <mesh name="FL_thigh" file="FL_thigh.STL"/>
+    <mesh name="FL_shank" file="FL_shank.STL"/>
+    <mesh name="RR_hip" file="RR_hip.STL"/>
+    <mesh name="RR_thigh" file="RR_thigh.STL"/>
+    <mesh name="RR_shank" file="RR_shank.STL"/>
+    <mesh name="RL_hip" file="RL_hip.STL"/>
+    <mesh name="RL_thigh" file="RL_thigh.STL"/>
+    <mesh name="RL_shank" file="RL_shank.STL"/>
+  </asset>
+
+  <worldbody>
+    <body name="body" pos="0 0 0">
+      <freejoint name="root"/>
+      <geom name="body_geom" mesh="body" rgba="1 1 1 1"/>
+
+      <!-- 左臂 -->
+      <body name="mainarm" pos="0.065016 -0.00075 0.03519">
+        <joint name="mainarm_joint" type="hinge" axis="0 1 0" range="-1.6 1.3"/>
+        <geom name="mainarm_geom" mesh="mainarm" rgba="0.79216 0.81961 0.93333 1"/>
+
+        <body name="forearm" pos="0 0 0.0599">
+          <joint name="forearm_joint" type="hinge" axis="0 1 0" range="-1.47 1.3"/>
+          <geom name="forearm_geom" mesh="forearm" rgba="0.79216 0.81961 0.93333 1"/>
+
+          <!-- L_calw 和 R_claw 为 fixed 连接（爪夹固定） -->
+          <body name="L_calw" pos="0.097841 0 -4.8373E-05">
+            <geom name="L_calw_geom" mesh="L_calw" rgba="1 1 1 1"/>
+          </body>
+
+          <body name="R_claw" pos="0.097841 0 -4.8373E-05">
+            <geom name="R_claw_geom" mesh="R_claw" rgba="1 1 1 1"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- 右前腿 -->
+      <body name="FR_hip" pos="0.08385 -0.0225 0">
+        <joint name="FR_hip_joint" type="hinge" axis="-1 0 0" range="-0.5236 0.5236"/>
+        <geom name="FR_hip_geom" mesh="FR_hip" rgba="1 1 1 1"/>
+
+        <body name="FR_thigh" pos="-0.0169 -0.047399 0">
+          <joint name="FR_thigh_joint" type="hinge" axis="0 1 0" range="-1.2217 1.5708"/>
+          <geom name="FR_thigh_geom" mesh="FR_thigh" rgba="1 1 1 1"/>
+
+          <body name="FR_shank" pos="0 0 -0.0549">
+            <joint name="FR_shank_joint" type="hinge" axis="0 1 0" range="-1.2217 0.8727"/>
+            <geom name="FR_shank_geom" mesh="FR_shank" rgba="1 1 1 1"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- 左前腿 -->
+      <body name="FL_hip" pos="0.08385 0.0225 0">
+        <joint name="FL_hip_joint" type="hinge" axis="-1 0 0" range="-0.5236 0.5236"/>
+        <geom name="FL_hip_geom" mesh="FL_hip" rgba="0.86667 0.9098 1 1"/>
+
+        <body name="FL_thigh" pos="-0.0169 0.047399 0">
+          <joint name="FL_thigh_joint" type="hinge" axis="0 1 0" range="-1.2217 1.5708"/>
+          <geom name="FL_thigh_geom" mesh="FL_thigh" rgba="1 1 1 1"/>
+
+          <body name="FL_shank" pos="0 0 -0.0549">
+            <joint name="FL_shank_joint" type="hinge" axis="0 1 0" range="-1.2217 0.8727"/>
+            <geom name="FL_shank_geom" mesh="FL_shank" rgba="0.86667 0.9098 1 1"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- 右后腿 -->
+      <body name="RR_hip" pos="-0.08385 -0.0225 0">
+        <joint name="RR_hip_joint" type="hinge" axis="-1 0 0" range="-0.5236 0.5236"/>
+        <geom name="RR_hip_geom" mesh="RR_hip" rgba="1 1 1 1"/>
+
+        <body name="RR_thigh" pos="0.0169 -0.047399 0">
+          <joint name="RR_thigh_joint" type="hinge" axis="0 1 0" range="-1.2217 1.5708"/>
+          <geom name="RR_thigh_geom" mesh="RR_thigh" rgba="1 1 1 1"/>
+
+          <body name="RR_shank" pos="0 0 -0.0549">
+            <joint name="RR_shank_joint" type="hinge" axis="0 1 0" range="-1.2217 0.8727"/>
+            <geom name="RR_shank_geom" mesh="RR_shank" rgba="1 1 1 1"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- 左后腿 -->
+      <body name="RL_hip" pos="-0.08385 0.0225 0">
+        <joint name="RL_hip_joint" type="hinge" axis="-1 0 0" range="-0.5236 0.5236"/>
+        <geom name="RL_hip_geom" mesh="RL_hip" rgba="1 1 1 1"/>
+
+        <body name="RL_thigh" pos="0.0169 0.047399 0">
+          <joint name="RL_thigh_joint" type="hinge" axis="0 1 0" range="-1.2217 1.5708"/>
+          <geom name="RL_thigh_geom" mesh="RL_thigh" rgba="1 1 1 1"/>
+
+          <body name="RL_shank" pos="0 0 -0.0549">
+            <joint name="RL_shank_joint" type="hinge" axis="0 1 0" range="-1.2217 0.8727"/>
+            <geom name="RL_shank_geom" mesh="RL_shank" rgba="0.86667 0.9098 1 1"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position class="joint_motor" name="mainarm_motor" joint="mainarm_joint"/>
+    <position class="joint_motor" name="forearm_motor" joint="forearm_joint"/>
+
+    <position class="joint_motor" name="FR_hip_motor" joint="FR_hip_joint"/>
+    <position class="joint_motor" name="FR_thigh_motor" joint="FR_thigh_joint"/>
+    <position class="joint_motor" name="FR_shank_motor" joint="FR_shank_joint"/>
+
+    <position class="joint_motor" name="FL_hip_motor" joint="FL_hip_joint"/>
+    <position class="joint_motor" name="FL_thigh_motor" joint="FL_thigh_joint"/>
+    <position class="joint_motor" name="FL_shank_motor" joint="FL_shank_joint"/>
+
+    <position class="joint_motor" name="RR_hip_motor" joint="RR_hip_joint"/>
+    <position class="joint_motor" name="RR_thigh_motor" joint="RR_thigh_joint"/>
+    <position class="joint_motor" name="RR_shank_motor" joint="RR_shank_joint"/>
+
+    <position class="joint_motor" name="RL_hip_motor" joint="RL_hip_joint"/>
+    <position class="joint_motor" name="RL_thigh_motor" joint="RL_thigh_joint"/>
+    <position class="joint_motor" name="RL_shank_motor" joint="RL_shank_joint"/>
+  </actuator>
+</mujoco>
