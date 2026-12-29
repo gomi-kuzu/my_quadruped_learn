@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 rl/checkpoints/
 out/
+logs/
+*.egg-info/
+MUJOCO_LOG.TXT

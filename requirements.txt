@@ -1,0 +1,5 @@
+# conda create -n my_quadruped_warp python=3.12
+# pip install -r requirements.txt
+# PyPI の mjlab 1.6.2 は mujoco 3.11 固定のため、MuJoCo 4.x 対応の main を commit 固定で使う。
+--extra-index-url https://download.pytorch.org/whl/cu130
+mjlab @ git+https://github.com/mujocolab/mjlab@ee7df0329cac999e9dec69415ee2346151fc9be9

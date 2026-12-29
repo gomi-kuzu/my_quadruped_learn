@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "my-quadruped"
+version = "0.1.0"
+description = "XGO-Lite2 locomotion RL (mjlab / MuJoCo Warp) and Sim2Real"
+requires-python = ">=3.11"
+# mjlab 本体は requirements.txt で commit 固定して入れる。
+
+[tool.setuptools]
+packages = ["xgo_lite", "xgo_lite.tasks"]
+
+[project.entry-points."mjlab.tasks"]
+xgo_lite = "xgo_lite.tasks"

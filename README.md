@@ -15,7 +15,9 @@ models/xgo_lite3/
   view.py                  MuJoCo ビューアで表示
   render_pose.py           指定姿勢を複数視点から PNG に描画 (ssh 環境向け)
   random_cmd.py
-  xgo_lite3_constants.py   mjlab 用の設定
+xgo_lite/                  mjlab 用のロボット設定とタスク (MuJoCo Warp + RSL-RL)
+  robot.py                 ロボット・アクチュエータ・初期姿勢・センサの定義
+  tasks/velocity.py        平地の速度追従タスク `Xgo-Lite-Velocity-Flat`
 rl/                        MuJoCo Playground (JAX/Brax) による学習コード (旧版)
 docs/                      環境構築・学習のメモ
 ```
@@ -46,7 +48,19 @@ MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --prefix zero
 MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --all thigh=20 --deg --prefix thigh_p20
 ```
 
-環境構築は [docs/setup.md](docs/setup.md)、学習は [docs/training.md](docs/training.md) を参照。
+### 学習 (mjlab / MuJoCo Warp)
+
+```bash
+conda create -n my_quadruped_warp python=3.12 && conda activate my_quadruped_warp
+pip install -r requirements.txt && pip install -e . --no-deps
+# GPU を 1 枚に固定して学習
+CUDA_VISIBLE_DEVICES=1 python -m mjlab.scripts.train Xgo-Lite-Velocity-Flat --env.scene.num-envs 4096
+python -m mjlab.scripts.play Xgo-Lite-Velocity-Flat --checkpoint-file <path>
+```
+
+mjlab は PyPI 版が MuJoCo 3.11 固定のため、MuJoCo 4.x 対応の main を commit 固定で使っている。
+
+環境構築 (旧 JAX 版) は [docs/setup.md](docs/setup.md)、学習は [docs/training.md](docs/training.md) を参照。
 
 ## 今後
 
