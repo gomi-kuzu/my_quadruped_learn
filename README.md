@@ -1,0 +1,54 @@
+# my_quadruped
+
+犬型ロボット **XGO-Lite2** の強化学習と Sim2Real に取り組むためのリポジトリ。
+XGO-Lite3 のモデルファイルを流用し、関節の向きとリミットを手元の Lite2 実機に合わせている。
+
+## ディレクトリ構成
+
+```
+models/xgo_lite3/
+  xmls/
+    xgo_lite3.xml          MJCF モデル (Lite2 向けに修正済み)
+    scene_xgo_lite3.xml    床・ライト付きのシーン
+    xgo_lite3.urdf         URDF モデル (MJCF と同じ修正を反映)
+    assets/                メッシュ (STL)
+  view.py                  MuJoCo ビューアで表示
+  render_pose.py           指定姿勢を複数視点から PNG に描画 (ssh 環境向け)
+  random_cmd.py
+  xgo_lite3_constants.py   mjlab 用の設定
+rl/                        MuJoCo Playground (JAX/Brax) による学習コード (旧版)
+docs/                      環境構築・学習のメモ
+```
+
+## Lite2 実機との対応
+
+関節名の対応 (ドライバ: `xgo_lite2_ros2`)
+
+| 実機 (足先 → 肩) | モデル | リミット [deg] |
+|---|---|---|
+| lower  | `*_shank_joint` | -70 ～ +50 |
+| middle | `*_thigh_joint` | -70 ～ +90 |
+| upper  | `*_hip_joint`   | -30 ～ +30 |
+
+- 実機で全軸 0° にした姿勢と、モデルの qpos=0 の姿勢が一致することを確認済み。
+- 回転方向も実機と一致させてある (Lite3 元モデルから shank の軸 `0 -1 0` → `0 1 0` に反転)。
+- そのため **モデルの関節角 [rad] = 実機ドライバの関節角 [deg] をラジアンにしたもの** で、
+  Sim2Real で符号やオフセットの変換は不要。
+
+## 使い方
+
+```bash
+# ビューアで表示 (GUI 環境)
+python models/xgo_lite3/view.py
+
+# ssh 環境: 姿勢を画像に描画 (脚の色: FR=赤, FL=緑, RR=青, RL=黄)
+MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --prefix zero
+MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --all thigh=20 --deg --prefix thigh_p20
+```
+
+環境構築は [docs/setup.md](docs/setup.md)、学習は [docs/training.md](docs/training.md) を参照。
+
+## 今後
+
+- MuJoCo の学習環境を作り直す (初期姿勢を Lite2 の立位に合わせる、など)
+- Lite2 実機での Sim2Real
