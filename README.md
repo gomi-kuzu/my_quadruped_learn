@@ -17,7 +17,10 @@ models/xgo_lite2/
   random_cmd.py
 xgo_lite/                  mjlab 用のロボット設定とタスク (MuJoCo Warp + RSL-RL)
   robot.py                 ロボット・アクチュエータ・初期姿勢・センサの定義
+  cushion.py, mdp.py       クッション (柔らかい箱) と、その柔らかさを変えるイベント
   tasks/velocity.py        平地の速度追従タスク `Xgo-Lite-Velocity-Flat`
+  tasks/cushion.py         クッションを乗り越えるタスク `Xgo-Lite-Velocity-Cushion`
+tools/cushion_feasibility/ 柔軟物 (flex) の実現性確認スクリプト
 rl/                        MuJoCo Playground (JAX/Brax) による学習コード (旧版)
 docs/                      メモ。docs/mjlab/ が現行 (mjlab 版)、docs/*.md は旧 JAX 版
 ```
