@@ -1,5 +1,6 @@
 """XGO-Lite (Lite3 流用モデル、Lite2 実機に合わせ済み) の mjlab ロボット設定."""
 
+import math
 from pathlib import Path
 
 import mujoco
@@ -14,7 +15,9 @@ XGO_XML: Path = (
 assert XGO_XML.exists()
 
 LEGS = ("FR", "FL", "RR", "RL")
-ARM_JOINTS = ("mainarm_joint", "forearm_joint")
+# アームは歩行では使わず、畳んだ姿勢で固定する (mainarm を後ろへ倒し、forearm を前へ折る)。
+# 値は MJCF の関節角 [rad] (軸は y)。実機の畳み姿勢の値が分かればここを合わせる。
+ARM_FOLD = {"mainarm": -1.5, "forearm": 1.3}
 
 # shank body 座標系での足先 (q=0 で shank は +x 向き。メッシュ先端から算出)。
 # 左脚 (FL/RL) のメッシュは y が反転しているので符号を変える。
@@ -36,10 +39,12 @@ def get_spec() -> mujoco.MjSpec:
   # アクチュエータは mjlab 側 (XGO_ARTICULATION) で作り直すので MJCF のものは消す。
   for act in list(spec.actuators):
     spec.delete(act)
-  # アーム (mainarm/forearm) は歩行では使わないので 0 rad で固定する。
+  # アームの関節は消し、ARM_FOLD の角度だけ親から回した位置に固定する。
   for j in list(spec.joints):
-    if j.name in ARM_JOINTS:
+    if j.name in ("mainarm_joint", "forearm_joint"):
       spec.delete(j)
+  for name, angle in ARM_FOLD.items():
+    spec.body(name).quat = [math.cos(angle / 2), 0.0, math.sin(angle / 2), 0.0]
 
   for leg in LEGS:
     shank = spec.body(f"{leg}_shank")
