@@ -38,3 +38,21 @@ def geom_solref(
     default_axes=[0],
     valid_axes=[0, 1],
   )
+
+
+def cushion_height_stages(env, env_ids, stages: list[dict]) -> dict[str, torch.Tensor]:
+  """クッションの上面の高さの範囲を、学習の進み具合 (env.step の回数) に応じて広げる。
+
+  stages: [{"step": 0, "top": (最小, 最大)}, ...]。reset_cushion イベントの z の範囲を書き換える。
+  """
+  del env_ids
+  from xgo_lite import cushion as cushion_mod
+
+  mid = sum(cushion_mod.TOP_HEIGHT_RANGE) / 2
+  top = stages[0]["top"]
+  for st in stages:
+    if env.common_step_counter >= st["step"]:
+      top = st["top"]
+  term = env.event_manager.get_term_cfg("reset_cushion")
+  term.params["pose_range"]["z"] = (top[0] - mid, top[1] - mid)
+  return {"top_min": torch.tensor(top[0]), "top_max": torch.tensor(top[1])}

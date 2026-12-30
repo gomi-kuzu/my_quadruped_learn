@@ -76,6 +76,6 @@ mjlab 標準のスクリプトからそのまま呼べる。`pip install -e .` �
 | `conda run` で標準入力 (heredoc) が渡らず出力が空になる | スクリプトをファイルに書いて実行し、出力はファイルにリダイレクトして読む |
 | 学習ログに `linesearch iterations limit reached` / `solver iterations limit reached` が大量に出る | 序盤で方策が不安定なときの警告。学習が進めば減る。学習自体には影響しない |
 | `Entity 'robot' has non-default <option> fields (integrator)` | MJCF の `integrator=RK4` は mjlab に引き継がれず、mjlab 側の設定が使われる。無視してよい |
-| `play --video True` が動画を書き出したあともプロセスが終わらない | 動画 (10 秒分) は書き出されているので、プロセスを手動で止めてよい。原因は未調査 |
+| `play --video True` が動画を書き出したあともプロセスが終わらない | ディスプレイが無い環境では、動画の録画のあとに viser (Web) ビューアが起動し続けるため。動画 (指定した長さ) は書き出されているので、プロセスを手動で止めてよい |
 | ssh でビューアが開けない | [04-headless-tools.md](04-headless-tools.md) の方法で画像・動画にして確認する |
 | 長い学習を `nohup ... &` で起動すると、起動用のシェルの終了通知が「学習完了」に見える | 学習そのもののプロセス ID を待つか、ログの `Learning iteration N/M` で進捗を見る |

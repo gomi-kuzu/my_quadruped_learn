@@ -2,6 +2,7 @@
 
 from mjlab.envs import ManagerBasedRlEnvCfg
 from mjlab.envs import mdp as envs_mdp
+from mjlab.managers.curriculum_manager import CurriculumTermCfg
 from mjlab.managers.event_manager import EventTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.sensor import ContactSensorCfg
@@ -58,6 +59,22 @@ def xgo_lite_cushion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     },
   )
 
+  # クッションの高さは低いところから始めて、学習の進みに合わせて 4 cm まで上げる。
+  # (最初から 1〜4 cm だと、段差で止まるだけで報酬の手がかりがなく学習が進まなかった。)
+  # step は env.step の回数 (1 iteration = 24)。
+  if not play:
+    cfg.curriculum["cushion_height"] = CurriculumTermCfg(
+      func=xgo_mdp.cushion_height_stages,
+      params={
+        "stages": [
+          {"step": 0, "top": (0.0, 0.01)},
+          {"step": 300 * 24, "top": (0.0, 0.02)},
+          {"step": 700 * 24, "top": (0.005, 0.03)},
+          {"step": 1100 * 24, "top": (0.01, 0.04)},
+        ]
+      },
+    )
+
   # コマンドは前進が中心。
   twist = cfg.commands["twist"]
   assert isinstance(twist, UniformVelocityCommandCfg)
@@ -72,6 +89,10 @@ def xgo_lite_cushion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.curriculum["command_vel"].params["velocity_stages"] = [
       {"step": 0, "lin_vel_x": (0.1, 0.25), "ang_vel_z": (-0.3, 0.3)},
     ]
+
+  # 最大 4 cm の段差を越えるので、遊脚の目標高さを少し上げる。
+  cfg.rewards["foot_clearance"].params["target_height"] = 0.05
+  cfg.rewards["foot_swing_height"].params["target_height"] = 0.05
 
   # 足を交互に上げる動きへの誘導 (コマンドの閾値が 0.5 m/s だと効かないので下げる)。
   cfg.rewards["air_time"].weight = 0.5

@@ -100,8 +100,9 @@ def xgo_lite_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
   # 速度コマンドのカリキュラム (元は大型ロボット向けの 1〜3 m/s 刻み)。
   cfg.curriculum["command_vel"].params["velocity_stages"] = [
-    {"step": 0, "lin_vel_x": (-0.1, 0.15), "ang_vel_z": (-0.5, 0.5)},
-    {"step": 3000 * 24, "lin_vel_x": (-0.2, 0.25), "ang_vel_z": (-1.0, 1.0)},
+    {"step": 0, "lin_vel_x": (-0.1, 0.15), "lin_vel_y": (-0.05, 0.05), "ang_vel_z": (-0.5, 0.5)},
+    # step は env.step の回数 (1 iteration = 24)。以前は 3000 iteration 目に設定していて、学習の最後まで 2 段目に入らなかった。
+    {"step": 500 * 24, "lin_vel_x": (-0.2, 0.25), "lin_vel_y": (-0.15, 0.15), "ang_vel_z": (-1.0, 1.0)},
   ]
   # 速度追従報酬の許容幅も 0.25 m/s 程度の速度に合わせて絞る。
   cfg.rewards["track_linear_velocity"].params["std"] = 0.1
@@ -122,6 +123,9 @@ def xgo_lite_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = (ROOT,)
   for name in ("foot_clearance", "foot_slip"):
     cfg.rewards[name].params["asset_cfg"].site_names = FEET
+  # 遊脚の目標高さ。元は Go1 向けの 0.1 m で、Lite2 は脚の長さ自体が約 0.1 m なので届かない。
+  cfg.rewards["foot_clearance"].params["target_height"] = 0.03
+  cfg.rewards["foot_swing_height"].params["target_height"] = 0.03
   cfg.rewards["body_ang_vel"].weight = 0.0
   cfg.rewards["angular_momentum"].weight = 0.0
   cfg.rewards["air_time"].weight = 0.0

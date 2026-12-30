@@ -10,6 +10,7 @@ XGO-Lite2 の強化学習と Sim2Real のために、旧 JAX/Brax 版 (`rl/`, [.
 | [03-task-and-training.md](03-task-and-training.md) | 速度追従タスクの設定、学習の実行方法、最初の学習結果 |
 | [04-headless-tools.md](04-headless-tools.md) | ssh 環境で姿勢や動画を確認する方法 |
 | [05-soft-objects.md](05-soft-objects.md) | クッションなど柔らかい足場の扱い (実現性の確認と学習での使い方) |
+| [06-camera.md](06-camera.md) | 前面カメラの画像を方策の入力に使う (実機のカメラ仕様、シミュレータの設定、負荷) |
 
 ## 現在の状態 (2026-12-30 時点)
 

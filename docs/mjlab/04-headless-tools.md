@@ -29,7 +29,7 @@ MUJOCO_GL=egl python -m mjlab.scripts.play Xgo-Lite-Velocity-Flat \
 ```
 
 動画は `logs/rsl_rl/.../videos/play/` に出る (50 fps なので 500 ステップで 10 秒)。
-書き出したあとにプロセスが終わらないことがあるので、そのときは手動で止める。
+ディスプレイが無い環境では、録画のあとに viser (Web) ビューアが起動し続けるので、動画ができたら手動で止める。
 
 ## 動画から静止画の並びを作る
 
@@ -42,3 +42,20 @@ $FF -y -i <動画>.mp4 -vf "fps=1,scale=480:-1,tile=4x3" -frames:v 1 grid.png
 
 静止画だけでは、足を交互に上げて歩いているのか、引きずっているのかは分からない。
 歩き方を確認するときは動画そのものを見る。
+
+## 方策を数値で評価する
+
+動画だけでは歩き方が分からないので、固定のコマンドで走らせて数値を出すスクリプトを使う
+([tools/eval_policy.py](../../tools/eval_policy.py))。
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python tools/eval_policy.py Xgo-Lite-Velocity-Flat --checkpoint latest \
+  --cmd 0.2 0 0 --num-envs 64 --seconds 10
+```
+
+コマンドと実測の速度 (前後・左右・旋回)、胴体の高さと傾き、足ごとの接地割合と着地回数、転倒した環境の数が出る。
+`--cmd` の値を変えて、前進・後退・横・旋回それぞれの追従を確認する。
+
+## カメラ画像の確認
+
+[tools/camera_check.py](../../tools/camera_check.py) で、前面カメラの RGB と深度を PNG に保存できる。詳細は [06-camera.md](06-camera.md)。

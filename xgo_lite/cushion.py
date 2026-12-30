@@ -13,6 +13,9 @@ from mjlab.entity import EntityCfg
 HALF_X, HALF_Y, HALF_Z = 0.15, 0.20, 0.05
 # 上面の高さ = 初期位置 z + HALF_Z。reset で z をずらして 1〜4 cm にする。
 TOP_HEIGHT_RANGE = (0.01, 0.04)
+# ロボット (原点) からクッションの中心までの距離 [m]。前足 (原点から約 0.08 m 前) が、
+# 手前に 0.2 m 前後の余裕を持ってクッションの前縁に届くようにする。
+CUSHION_X = 0.45
 # 接触の時定数 [s]。大きいほど柔らかい (足が深く沈む)。
 SOLREF_TIMECONST_RANGE = (0.03, 0.12)
 
@@ -37,6 +40,6 @@ def get_cushion_cfg() -> EntityCfg:
   top = sum(TOP_HEIGHT_RANGE) / 2
   return EntityCfg(
     # 初期位置: ロボット (原点) の 0.18 m 前。z は上面が平均の高さになるようにする。
-    init_state=EntityCfg.InitialStateCfg(pos=(0.18, 0.0, top - HALF_Z)),
+    init_state=EntityCfg.InitialStateCfg(pos=(CUSHION_X, 0.0, top - HALF_Z)),
     spec_fn=get_spec,
   )
