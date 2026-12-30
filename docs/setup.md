@@ -1,8 +1,8 @@
-# 強化学習環境構築メモ (xgo_lite3 / MuJoCo Playground)
+# 強化学習環境構築メモ (xgo_lite2 / MuJoCo Playground)
 
-xgo_lite3 を MuJoCo Playground (JAX/Brax 版) で強化学習するための環境構築手順と、
-ハマりどころをまとめる。使用コードは [mjlab](../models/xgo_lite3/xgo_lite3_constants.py) ではなく、
-自前実装 ([rl/xgo_lite3_env.py](../rl/xgo_lite3_env.py)) を使用している。
+xgo_lite2 を MuJoCo Playground (JAX/Brax 版) で強化学習するための環境構築手順と、
+ハマりどころをまとめる。使用コードは [mjlab](../xgo_lite/robot.py) ではなく、
+自前実装 ([rl/xgo_lite2_env.py](../rl/xgo_lite2_env.py)) を使用している。
 
 ## 対象環境
 
@@ -94,8 +94,8 @@ jax を 0.7.2 まで下げると、新しい `flax` (0.12.x, `jax>=0.11.1` を�
 cd rl
 conda run -n my_quadruped python -c "
 import jax
-from xgo_lite3_env import XgoLite3Joystick
-e = XgoLite3Joystick()
+from xgo_lite2_env import XgoLite2Joystick
+e = XgoLite2Joystick()
 s = jax.jit(e.reset)(jax.random.PRNGKey(0))
 print(s.obs['state'].shape, s.data.qpos[:3])
 "

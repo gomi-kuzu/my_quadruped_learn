@@ -1,4 +1,4 @@
-"""Brax PPO で Xgo_lite3 を学習する.
+"""Brax PPO で Xgo_lite2 を学習する.
 
     python rl/train.py [--timesteps 100000000] [--envs 4096]
 """
@@ -12,7 +12,7 @@ from brax.training.agents.ppo import networks as ppo_networks
 from brax.training.agents.ppo import train as ppo
 from mujoco_playground import wrapper
 
-from xgo_lite3_env import XgoLite3Joystick
+from xgo_lite2_env import XgoLite2Joystick
 
 OUT = Path(__file__).resolve().parent / "checkpoints"
 
@@ -23,7 +23,7 @@ def main() -> None:
     ap.add_argument("--envs", type=int, default=4096)
     args = ap.parse_args()
 
-    env = XgoLite3Joystick()
+    env = XgoLite2Joystick()
     t0 = time.time()
 
     def progress(step, metrics):

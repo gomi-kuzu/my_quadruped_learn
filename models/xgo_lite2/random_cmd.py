@@ -1,7 +1,7 @@
 """適当な指令を入力して挙動を確認するビューア.
 
 使い方:
-    python models/xgo_lite3/random_cmd.py [sine|random|zero]
+    python models/xgo_lite2/random_cmd.py [sine|random|zero]
 """
 import sys
 import time
@@ -11,7 +11,7 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
-XML = Path(__file__).resolve().parent / "xmls" / "scene_xgo_lite3.xml"
+XML = Path(__file__).resolve().parent / "xmls" / "scene_xgo_lite2.xml"
 
 
 def main() -> None:

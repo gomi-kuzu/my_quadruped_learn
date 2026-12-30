@@ -1,6 +1,6 @@
 # 02. モデル (Lite3 → Lite2 への修正)
 
-元は XGO-Lite3 の MJCF/URDF ([models/xgo_lite3/xmls/](../../models/xgo_lite3/xmls/))。
+元は XGO-Lite3 の MJCF/URDF。Lite2 向けに修正したものを [models/xgo_lite2/xmls/](../../models/xgo_lite2/xmls/) に置いている。
 手元の Lite2 実機に合わせて次の修正をしている。
 
 ## 関節の対応と向き

@@ -4,19 +4,19 @@ GUI が使えない環境でも、EGL でオフスクリーン描画して画像
 
 ## 姿勢を複数の視点から画像にする
 
-[models/xgo_lite3/render_pose.py](../../models/xgo_lite3/render_pose.py)。
+[models/xgo_lite2/render_pose.py](../../models/xgo_lite2/render_pose.py)。
 関節を指定した姿勢で、前・左・右・背面・真上・斜めの 6 視点と、それらを並べた `*_grid.png` を出力する。
 脚は FR=赤、FL=緑、RR=青、RL=黄に色分けしてある。
 
 ```bash
 # 全関節 0 rad
-MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --prefix zero
+MUJOCO_GL=egl python models/xgo_lite2/render_pose.py out/ --prefix zero
 
 # 4 脚すべての thigh を +20°
-MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --all thigh=20 --deg --prefix thigh_p20
+MUJOCO_GL=egl python models/xgo_lite2/render_pose.py out/ --all thigh=20 --deg --prefix thigh_p20
 
 # 関節を名前で指定 (rad)
-MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --set FR_thigh_joint=0.67 FR_shank_joint=0.07
+MUJOCO_GL=egl python models/xgo_lite2/render_pose.py out/ --set FR_thigh_joint=0.67 FR_shank_joint=0.07
 ```
 
 実機とモデルで、0 点や回転方向が合っているかを確かめるときに使った。

@@ -1,11 +1,11 @@
-"""MuJoCo viewer for Xgo_lite3 robot."""
+"""MuJoCo viewer for Xgo_lite2 robot."""
 import sys
 from pathlib import Path
 
 import mujoco
 import mujoco.viewer
 
-DEFAULT_XML = Path(__file__).resolve().parent / "xmls" / "scene_xgo_lite3.xml"
+DEFAULT_XML = Path(__file__).resolve().parent / "xmls" / "scene_xgo_lite2.xml"
 
 
 def main() -> None:

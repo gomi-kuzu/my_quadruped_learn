@@ -1,11 +1,11 @@
-# 強化学習の学習・実行 Tips (xgo_lite3 / MuJoCo Playground)
+# 強化学習の学習・実行 Tips (xgo_lite2 / MuJoCo Playground)
 
 環境構築は [setup.md](./setup.md) を参照。ここでは学習・再生 (`rl/train.py` /
 `rl/play.py`) の実行方法と、動作確認で分かったことをまとめる。
 
 ## ファイル構成
 
-- [rl/xgo_lite3_env.py](../rl/xgo_lite3_env.py): Playground 形式のジョイスティック環境 (独自実装)
+- [rl/xgo_lite2_env.py](../rl/xgo_lite2_env.py): Playground 形式のジョイスティック環境 (独自実装)
 - [rl/train.py](../rl/train.py): Brax PPO で学習し `rl/checkpoints/params.pkl` に保存
 - [rl/play.py](../rl/play.py): 学習済みパラメータ (または `--random`) を MuJoCo ビューアで再生
 
@@ -39,7 +39,7 @@ python play.py --cmd 0.3 0 0
 想定される原因:
 
 1. **`FOOT_POS` (接地点) の精度不足**
-   [rl/xgo_lite3_env.py](../rl/xgo_lite3_env.py) 内の `FOOT_POS = (0.0055, 0.0, -0.026)` は
+   [rl/xgo_lite2_env.py](../rl/xgo_lite2_env.py) 内の `FOOT_POS = (0.0055, 0.0, -0.026)` は
    shank メッシュの頂点から機械的に拾った概算値であり、実際の脚配置・爪の形状と
    ずれている可能性がある。CAD上の足先座標で再調整するか、実機の脚接地点に合わせて
    微調整が必要。
@@ -56,7 +56,7 @@ python play.py --cmd 0.3 0 0
    または膝 (shank) が接地すると負の報酬を与える項を追加することが改善案として考えられる。
 
 4. **関節可動域・トルク上限 (`forcerange="-0.5 0.5"`) の制約**
-   xgo_lite3.xml の `position` アクチュエータは `forcerange="-0.5 0.5"` と小さめに
+   xgo_lite2.xml の `position` アクチュエータは `forcerange="-0.5 0.5"` と小さめに
    設定されている。脚を伸ばして体重を支えるのに必要なトルクが不足し、
    結果的に膝で支える姿勢に逃げている可能性がある。
 

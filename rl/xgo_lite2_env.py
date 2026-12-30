@@ -1,4 +1,4 @@
-"""MuJoCo Playground 用 Xgo_lite3 ジョイスティック環境 (既存の mjlab コードは不使用)."""
+"""MuJoCo Playground 用 Xgo_lite2 ジョイスティック環境 (既存の mjlab コードは不使用)."""
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -12,7 +12,7 @@ from mujoco_playground._src import mjx_env
 
 SCENE_XML = (
     Path(__file__).resolve().parent.parent
-    / "models" / "xgo_lite3" / "xmls" / "scene_xgo_lite3.xml"
+    / "models" / "xgo_lite2" / "xmls" / "scene_xgo_lite2.xml"
 )
 LEGS = ("FR", "FL", "RR", "RL")
 # shank メッシュ先端付近 (shank body 座標系)
@@ -73,7 +73,7 @@ def _build_model(cfg) -> mujoco.MjModel:
     return model
 
 
-class XgoLite3Joystick(mjx_env.MjxEnv):
+class XgoLite2Joystick(mjx_env.MjxEnv):
     def __init__(
         self,
         config: Optional[config_dict.ConfigDict] = None,

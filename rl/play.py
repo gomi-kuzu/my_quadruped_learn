@@ -17,7 +17,7 @@ import numpy as np
 from brax.training.acme import running_statistics
 from brax.training.agents.ppo import networks as ppo_networks
 
-from xgo_lite3_env import XgoLite3Joystick
+from xgo_lite2_env import XgoLite2Joystick
 
 PARAMS = Path(__file__).resolve().parent / "checkpoints" / "params.pkl"
 
@@ -29,7 +29,7 @@ def main() -> None:
     ap.add_argument("--steps", type=int, default=1000)
     args = ap.parse_args()
 
-    env = XgoLite3Joystick()
+    env = XgoLite2Joystick()
     reset, step = jax.jit(env.reset), jax.jit(env.step)
 
     if args.random:

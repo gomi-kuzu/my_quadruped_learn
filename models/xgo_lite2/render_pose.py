@@ -1,12 +1,12 @@
-"""Render Xgo_lite3 at a given joint pose from several viewpoints (headless).
+"""Render Xgo_lite2 at a given joint pose from several viewpoints (headless).
 
 SSH 環境向け: EGL でオフスクリーン描画し PNG を書き出す。
 脚は色分けする: FR=赤, FL=緑, RR=青, RL=黄 (胴体・アームは元の色)。
 
 使い方:
-    MUJOCO_GL=egl python models/xgo_lite3/render_pose.py OUT_DIR
-    MUJOCO_GL=egl python models/xgo_lite3/render_pose.py OUT_DIR --set FR_thigh_joint=20 --deg
-    MUJOCO_GL=egl python models/xgo_lite3/render_pose.py OUT_DIR --all thigh=20 --deg
+    MUJOCO_GL=egl python models/xgo_lite2/render_pose.py OUT_DIR
+    MUJOCO_GL=egl python models/xgo_lite2/render_pose.py OUT_DIR --set FR_thigh_joint=20 --deg
+    MUJOCO_GL=egl python models/xgo_lite2/render_pose.py OUT_DIR --all thigh=20 --deg
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ os.environ.setdefault("MUJOCO_GL", "egl")
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
-XML = Path(__file__).resolve().parent / "xmls" / "scene_xgo_lite3.xml"
+XML = Path(__file__).resolve().parent / "xmls" / "scene_xgo_lite2.xml"
 
 LEG_COLORS = {
   "FR": (0.9, 0.2, 0.2, 1.0),

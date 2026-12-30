@@ -6,11 +6,11 @@ XGO-Lite3 のモデルファイルを流用し、関節の向きとリミット�
 ## ディレクトリ構成
 
 ```
-models/xgo_lite3/
+models/xgo_lite2/
   xmls/
-    xgo_lite3.xml          MJCF モデル (Lite2 向けに修正済み)
-    scene_xgo_lite3.xml    床・ライト付きのシーン
-    xgo_lite3.urdf         URDF モデル (MJCF と同じ修正を反映)
+    xgo_lite2.xml          MJCF モデル (Lite2 向けに修正済み)
+    scene_xgo_lite2.xml    床・ライト付きのシーン
+    xgo_lite2.urdf         URDF モデル (MJCF と同じ修正を反映)
     assets/                メッシュ (STL)
   view.py                  MuJoCo ビューアで表示
   render_pose.py           指定姿勢を複数視点から PNG に描画 (ssh 環境向け)
@@ -41,11 +41,11 @@ docs/                      メモ。docs/mjlab/ が現行 (mjlab 版)、docs/*.m
 
 ```bash
 # ビューアで表示 (GUI 環境)
-python models/xgo_lite3/view.py
+python models/xgo_lite2/view.py
 
 # ssh 環境: 姿勢を画像に描画 (脚の色: FR=赤, FL=緑, RR=青, RL=黄)
-MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --prefix zero
-MUJOCO_GL=egl python models/xgo_lite3/render_pose.py out/ --all thigh=20 --deg --prefix thigh_p20
+MUJOCO_GL=egl python models/xgo_lite2/render_pose.py out/ --prefix zero
+MUJOCO_GL=egl python models/xgo_lite2/render_pose.py out/ --all thigh=20 --deg --prefix thigh_p20
 ```
 
 ### 学習 (mjlab / MuJoCo Warp)

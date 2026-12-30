@@ -9,7 +9,7 @@ from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.utils.spec_config import CollisionCfg
 
 XGO_XML: Path = (
-  Path(__file__).resolve().parent.parent / "models" / "xgo_lite3" / "xmls" / "xgo_lite3.xml"
+  Path(__file__).resolve().parent.parent / "models" / "xgo_lite2" / "xmls" / "xgo_lite2.xml"
 )
 assert XGO_XML.exists()
 
