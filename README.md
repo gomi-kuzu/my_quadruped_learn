@@ -19,7 +19,7 @@ xgo_lite/                  mjlab 用のロボット設定とタスク (MuJoCo Wa
   robot.py                 ロボット・アクチュエータ・初期姿勢・センサの定義
   tasks/velocity.py        平地の速度追従タスク `Xgo-Lite-Velocity-Flat`
 rl/                        MuJoCo Playground (JAX/Brax) による学習コード (旧版)
-docs/                      環境構築・学習のメモ
+docs/                      メモ。docs/mjlab/ が現行 (mjlab 版)、docs/*.md は旧 JAX 版
 ```
 
 ## Lite2 実機との対応
@@ -60,7 +60,7 @@ python -m mjlab.scripts.play Xgo-Lite-Velocity-Flat --checkpoint-file <path>
 
 mjlab は PyPI 版が MuJoCo 3.11 固定のため、MuJoCo 4.x 対応の main を commit 固定で使っている。
 
-環境構築 (旧 JAX 版) は [docs/setup.md](docs/setup.md)、学習は [docs/training.md](docs/training.md) を参照。
+環境構築・モデル・学習の詳細は [docs/mjlab/](docs/mjlab/README.md) を参照。旧 JAX 版は [docs/setup.md](docs/setup.md)、[docs/training.md](docs/training.md)。
 
 ## 今後
 
