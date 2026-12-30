@@ -5,3 +5,9 @@ out/
 logs/
 *.egg-info/
 MUJOCO_LOG.TXT
+
+# 実験中に作った動画・画像
+outputs/video/*
+outputs/image/*
+!outputs/video/.gitkeep
+!outputs/image/.gitkeep
