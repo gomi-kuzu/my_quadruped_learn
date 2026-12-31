@@ -1,3 +1,6 @@
+> **旧版 (JAX / Brax / MuJoCo Playground) の記録。** 現行の環境は mjlab + MuJoCo Warp で、[mjlab/README.md](mjlab/README.md) を参照。
+> 旧版のコード (`rl/`) と conda 環境 `my_quadruped` は、そのまま残してある。
+
 # 強化学習環境構築メモ (xgo_lite2 / MuJoCo Playground)
 
 xgo_lite2 を MuJoCo Playground (JAX/Brax 版) で強化学習するための環境構築手順と、

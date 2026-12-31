@@ -17,10 +17,14 @@ models/xgo_lite2/
   random_cmd.py
 xgo_lite/                  mjlab 用のロボット設定とタスク (MuJoCo Warp + RSL-RL)
   robot.py                 ロボット・アクチュエータ・初期姿勢・センサの定義
-  cushion.py, mdp.py       クッション (柔らかい箱) と、その柔らかさを変えるイベント
+  cushion.py               クッション (柔らかい箱・flex の柔軟体) と毛布 (2D 柔軟体) の定義
+  mdp.py                   クッションの柔らかさ・高さを変えるイベント (mjlab 標準に無いもの)
   tasks/velocity.py        平地の速度追従タスク `Xgo-Lite-Velocity-Flat`
   tasks/cushion.py         クッションを乗り越えるタスク `Xgo-Lite-Velocity-Cushion`
-tools/cushion_feasibility/ 柔軟物 (flex) の実現性確認スクリプト
+  tasks/cushion_camera.py  上に前面カメラ画像 (64x48 RGB) を入力に足した `Xgo-Lite-Velocity-Cushion-Camera`
+tools/                     評価・描画スクリプト (eval_policy / eval_cushion / eval_cushion_flex / render_cushion / camera_check)
+tools/cushion_feasibility/ 柔軟物 (flex) の最初の実現性確認スクリプト
+outputs/                   実験で作った動画 (video/)・画像 (image/)。git 管理外
 rl/                        MuJoCo Playground (JAX/Brax) による学習コード (旧版)
 docs/                      メモ。docs/mjlab/ が現行 (mjlab 版)、docs/*.md は旧 JAX 版
 ```
@@ -65,8 +69,16 @@ mjlab は PyPI 版が MuJoCo 3.11 固定のため、MuJoCo 4.x 対応の main �
 
 環境構築・モデル・学習の詳細は [docs/mjlab/](docs/mjlab/README.md) を参照。旧 JAX 版は [docs/setup.md](docs/setup.md)、[docs/training.md](docs/training.md)。
 
+## 現状
+
+- 平地の速度追従: 前進・横移動は追従できる。後退と旋回は追従が弱い ([docs/mjlab/03](docs/mjlab/03-task-and-training.md))。
+- 柔らかい箱のクッション (最大 4 cm): 画像なしの方策は 4 cm で 34〜44%、カメラ画像ありは 69〜84% が越える。
+- 柔軟体 (flex) のクッション・毛布での sim-to-sim 確認: 学習した方策をそのまま歩かせて挙動を見るところまで済み ([docs/mjlab/07](docs/mjlab/07-flex-and-blanket.md))。
+
 ## 今後
 
-- 長めに学習して歩行を確認する (速度追従の誤差、足の接地パターン)
+- 平地歩行の改善 (後退、旋回)。足上げの報酬の見直し
+- 柔軟体・毛布を学習に入れられるか (環境数と速度) の確認
+- カメラ画像のランダマイズ (明るさ・色・ノイズ・遅延)
 - アクチュエータ (kp, kv, トルク上限) を実機のステップ応答から同定する
-- ドメインランダマイズと遅延の設定、実機へのデプロイ (Sim2Real)
+- 実機の畳みアーム姿勢の測定、ドメインランダマイズと遅延の設定、実機へのデプロイ (Sim2Real)

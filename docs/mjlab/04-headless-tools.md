@@ -56,6 +56,30 @@ CUDA_VISIBLE_DEVICES=0 python tools/eval_policy.py Xgo-Lite-Velocity-Flat --chec
 コマンドと実測の速度 (前後・左右・旋回)、胴体の高さと傾き、足ごとの接地割合と着地回数、転倒した環境の数が出る。
 `--cmd` の値を変えて、前進・後退・横・旋回それぞれの追従を確認する。
 
+## クッション・柔軟体の評価と動画
+
+固定した条件で走らせて数値や動画にするスクリプト。動画と画像は `outputs/video/`、`outputs/image/` に置く (git 管理外)。
+
+| スクリプト | 内容 |
+|---|---|
+| [tools/eval_cushion.py](../../tools/eval_cushion.py) | 箱のクッション。高さ × 柔らかさ (時定数) ごとに、越えた/転倒/手前で停止の割合 |
+| [tools/eval_cushion_flex.py](../../tools/eval_cushion_flex.py) | 柔軟体のクッション (高さ × ヤング率)。NaN の割合も出す |
+| [tools/render_cushion.py](../../tools/render_cushion.py) | 横から見た動画。箱・柔軟体 (`--flex`)・毛布 (`--flex --blanket`)。乱数 `--seed`、開始位置のばらつき `--jitter` |
+
+詳細は [05-soft-objects.md](05-soft-objects.md)、[07-flex-and-blanket.md](07-flex-and-blanket.md)。
+複数の動画を並べるときは、同梱の ffmpeg の `xstack` で 1 本にまとめた。
+
+```bash
+$FF -y -i a.mp4 -i b.mp4 -filter_complex "[0][1]xstack=inputs=2:layout=0_0|480_0" -c:v libx264 -pix_fmt yuv420p out.mp4
+```
+
+実行の注意:
+
+- `conda run` は出力をためこむので、`$(conda info --base)/envs/my_quadruped_warp/bin/python -u` を直接呼ぶ。
+- 長い描画は `setsid nohup ... &` で切り離して起動する。
+- 同じ乱数でも、GPU の計算順序の違いで結果が変わることがある。
+- `--checkpoint latest` が `UnpicklingError` で失敗したことがある (原因は未調査)。そのときは `model_N.pt` を直接指定する。
+
 ## カメラ画像の確認
 
 [tools/camera_check.py](../../tools/camera_check.py) で、前面カメラの RGB と深度を PNG に保存できる。詳細は [06-camera.md](06-camera.md)。
