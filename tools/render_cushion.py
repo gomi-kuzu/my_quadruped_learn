@@ -39,6 +39,7 @@ def main() -> None:
   ap.add_argument("--seed", type=int, default=None, help="乱数の種。--jitter と組み合わせて、毎回違う条件で撮る")
   ap.add_argument("--jitter", action="store_true", help="ロボットの開始位置と向きを、学習時と同じ範囲でばらつかせる")
   ap.add_argument("--blanket", action="store_true", help="クッションの代わりに毛布 (2D 柔軟体) を床に広げる (--flex と併用)")
+  ap.add_argument("--opts", nargs="*", default=[], help="毛布のパラメータ key=value (thickness= mass= side= damping= drop_height= tilt_deg=)")
   ap.add_argument("--label", default="")
   ap.add_argument("--azimuth", type=float, default=90.0)
   ap.add_argument("--distance", type=float, default=0.9)
@@ -50,7 +51,7 @@ def main() -> None:
 
   ckpt = resolve_checkpoint(args.task, args.checkpoint)
   if args.flex:
-    cfg = make_flex_cfg(args.task, args.height, args.young, args.speed, 1, args.start_x, dt=0.001, kind="blanket" if args.blanket else "cushion")
+    cfg = make_flex_cfg(args.task, args.height, args.young, args.speed, 1, args.start_x, dt=0.001, kind="blanket" if args.blanket else "cushion", blanket_opts={k: float(v) for k, v in (kv.split("=") for kv in args.opts)})
   else:
     cfg = load_env_cfg(args.task, play=True)
   agent_cfg = load_rl_cfg(args.task)

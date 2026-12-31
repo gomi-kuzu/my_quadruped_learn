@@ -24,7 +24,7 @@ from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls  # n
 from xgo_lite import cushion as C  # noqa: E402
 
 
-def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, radius=0.008, mass=0.3, dt=0.002, kind="cushion", blanket_side=0.5):
+def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, radius=0.008, mass=0.3, dt=0.002, kind="cushion", blanket_side=0.5, blanket_opts=None):
   cfg = load_env_cfg(task, play=True)
   cfg.scene.num_envs = num_envs
   # flex は mocap の下に置けないので、エンティティにせずシーンの worldbody に直接足す。
@@ -33,7 +33,7 @@ def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, rad
   cfg.scene.entities.pop("cushion")
   cfg.scene.env_spacing = 0.0
   if kind == "blanket":
-    mk = lambda: C.get_blanket_spec(side=blanket_side, young=young)
+    mk = lambda: C.get_blanket_spec(**{"side": blanket_side, "young": young, **(blanket_opts or {})})
   else:
     mk = lambda: C.get_flex_spec(height, young, contact_tc=contact_tc, mass=mass)
   cfg.scene.spec_fn = lambda spec: spec.attach(mk(), prefix="cushion/", frame=spec.worldbody.add_frame(pos=(C.CUSHION_X, 0, 0)))

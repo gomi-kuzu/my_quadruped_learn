@@ -87,25 +87,53 @@ def get_flex_spec(
 
 def get_blanket_spec(side: float = 0.5, n: int = 16, young: float = 5e4, thickness: float = 0.003,
                      mass: float = 0.8, radius: float = 0.006, damping: float = 0.02,
-                     solref_tc: float = 0.005, solimp: str = "0.99 0.999 0.003") -> mujoco.MjSpec:
+                     solref_tc: float = 0.005, solimp: str = "0.99 0.999 0.003",
+                     drop_height: float = 0.0, tilt_deg: float = 0.0, folds: int = 1,
+                     friction: float = 1.0) -> mujoco.MjSpec:
   """毛布 (2D シェルの flex) を、床に広げた状態で置く spec。
 
   - dim=2 の flex は MJWarp でも CPU と同じ結果になる。
+  - drop_height / tilt_deg を指定すると、斜めに落として、しわの寄った状態で床に着地する。
   - 頂点どうしの間隔は 2*radius より大きくする必要がある (side/(n-1) > 2*radius)。
   - 軽い布 (0.3 kg 以下) だと、足先 (半径 9 mm・約 0.15 kg 相当) が布を押し抜けて床に届く。
     布の質量 0.8 kg と、硬めの solimp/solref でようやく足先が布の上に乗る。
   """
+  n = max(n, round(side / 0.033) + 1)  # 間隔を約 3.3 cm に保つ
+  folds = max(int(folds), 1)  # 1 = 広げた状態、2 以上 = 蛇腹に折りたたんだ層の数
+  if folds > 1:
+    n = ((n - 1 + folds - 1) // folds) * folds + 1  # 折り返しの位置が格子点に乗るようにする
   sp = side / (n - 1)
   assert sp > 2 * radius, "spacing must be larger than 2*radius"
+  contact = f"""<contact condim="3" friction="{friction} 0.02 0.01" solref="{solref_tc} 1" solimp="{solimp}" selfcollide="auto"/>"""
+  elast = f"""<elasticity young="{young}" poisson="0.3" thickness="{thickness}" damping="{damping}"/>"""
+  if folds == 1:
+    comp = f"""<flexcomp name="blanket_flex" type="grid" count="{n} {n} 1" spacing="{sp} {sp} {2.2 * radius}"
+             pos="0 0 {2.1 * radius + drop_height}" euler="{tilt_deg} {tilt_deg * 0.6} 0" radius="{radius}" dim="2" mass="{mass}" rgba="0.85 0.75 0.6 1">
+    {elast}{contact}</flexcomp>"""
+  else:
+    # 蛇腹: u 方向に folds 枚の層へ折りたたみ、層ごとに 2.2*radius ずつ高くして積む
+    seg = side / folds
+    pts = []
+    for i in range(n):
+      u = i * sp
+      k = min(int(u / seg + 1e-9), folds - 1)
+      t = u - k * seg
+      x = (t if k % 2 == 0 else seg - t) - seg / 2
+      for j in range(n):
+        pts.append(f"{x:.5f} {j * sp - side / 2:.5f} {radius * 1.05 + k * 2.2 * radius:.5f}")
+    tri = []
+    for i in range(n - 1):
+      for j in range(n - 1):
+        a, b, c, d = i * n + j, i * n + j + 1, (i + 1) * n + j, (i + 1) * n + j + 1
+        tri += [f"{a} {b} {c}", f"{b} {d} {c}"]
+    comp = f"""<flexcomp name="blanket_flex" type="direct" dim="2" radius="{radius}" mass="{mass}" rgba="0.85 0.75 0.6 1"
+             point="{' '.join(pts)}" element="{' '.join(tri)}">
+    {elast}{contact}</flexcomp>"""
   xml = f"""
 <mujoco>
  <worldbody>
   <body name="blanket">
-   <flexcomp name="blanket_flex" type="grid" count="{n} {n} 1" spacing="{sp} {sp} {2.2 * radius}"
-             pos="0 0 {2.1 * radius}" radius="{radius}" dim="2" mass="{mass}" rgba="0.85 0.75 0.6 1">
-    <elasticity young="{young}" poisson="0.3" thickness="{thickness}" damping="{damping}"/>
-    <contact condim="3" friction="1.0 0.02 0.01" solref="{solref_tc} 1" solimp="{solimp}" selfcollide="auto"/>
-   </flexcomp>
+   {comp}
   </body>
  </worldbody>
 </mujoco>"""
