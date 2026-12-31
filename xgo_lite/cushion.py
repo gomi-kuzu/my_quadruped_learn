@@ -85,6 +85,53 @@ def get_flex_spec(
 """)
 
 
+# 座布団 (get_zabuton_spec) の寸法。手前の縁は箱のクッションと同じ x = 0.30 m に揃える。
+ZABUTON_HALF = 0.28
+ZABUTON_X = CUSHION_X - HALF_X + ZABUTON_HALF
+
+
+def get_zabuton_spec(top: float = 0.05, young: float = 3e3, side: float = 2 * ZABUTON_HALF, n: int = 9, nz: int = 3,
+                     mass: float = 1.2, radius: float = 0.005, damping: float = 0.08, friction: float = 0.8,
+                     solref_tc: float = 0.01, solimp: str = "0.99 0.999 0.001", priority: int = 2) -> mujoco.MjSpec:
+  """座布団 (3D の flex、dof="full")。足の下だけがへこむ。積分器は discrete、刻み 0.005 s で使う。
+
+  - get_flex_spec (trilinear) は全体を少ない自由度で変形させるので、足の下だけのへこみを表せず、硬い。
+  - 格子の間隔は 7 cm。細かく (3 cm) すると、300 g の足先が底まで抜けた。
+  - 接触は硬めにする。柔らかい接触 (solimp 0.9) だと、沈みの大半が接触のめり込みになり、ヤング率が効かない。
+  - young の標準は 3e3 Pa (しっかりめ)、柔らかめは 2e3 Pa。特定の実物ではなく、一般的な綿・ウレタンの座布団を想定した値。
+    足先 1 本の沈みは 3e3 Pa で 2〜4 mm (150 g)、4〜17 mm (300 g)。格子が粗いので、場所によって差がある。
+    1e3 Pa では、軽い荷重でも要素が潰れきる場所があり、使えない。
+  - priority は足先の球 (1) より高くして、座布団側の摩擦と solref を使わせる。
+  """
+  sp, sz = side / (n - 1), (top - 2 * radius) / (nz - 1)
+  return mujoco.MjSpec.from_string(f"""
+<mujoco>
+  <worldbody>
+    <body name="cushion">
+      <flexcomp name="cushion_flex" type="grid" dim="3" count="{n} {n} {nz}" spacing="{sp} {sp} {sz}"
+                pos="0 0 {top / 2}" radius="{radius}" mass="{mass}" dof="full" rgba="0.65 0.18 0.18 1">
+        <elasticity young="{young}" poisson="0.15" damping="{damping}"/>
+        <contact condim="3" selfcollide="none" priority="{priority}" friction="{friction} 0.005 0.0001"
+                 solref="{solref_tc} 1" solimp="{solimp}"/>
+      </flexcomp>
+    </body>
+  </worldbody>
+</mujoco>
+""")
+
+
+def use_discrete(cfg, timestep: float = 0.005) -> None:
+  """env の設定を discrete 積分器にする (制御周期 0.02 s は保つ)。mjlab の選択肢に無いので、対応表に足す。"""
+  from mjlab.sim import sim as mjlab_sim
+
+  mjlab_sim._INTEGRATOR_MAP["discrete"] = mujoco.mjtIntegrator.mjINT_DISCRETE
+  cfg.sim.mujoco.integrator = "discrete"
+  cfg.sim.mujoco.timestep = timestep
+  cfg.decimation = round(0.02 / timestep)
+  # 柔軟体の弾性もソルバーで解くので、反復の上限を増やす
+  cfg.sim.mujoco.iterations, cfg.sim.mujoco.ls_iterations = 100, 50
+
+
 def get_blanket_spec(side: float = 0.5, n: int = 16, young: float = 5e4, thickness: float = 0.003,
                      mass: float = 0.8, radius: float = 0.006, damping: float = 0.02,
                      solref_tc: float = 0.005, solimp: str = "0.99 0.999 0.003",

@@ -214,12 +214,14 @@ def body_floor_contact(env, sensor_name: str) -> torch.Tensor:
   return (env.scene[sensor_name].data.found > 0).float().sum(dim=1)
 
 
-def on_open_floor(env, clearance: float = 0.15) -> torch.Tensor:
+def on_open_floor(env, clearance: float = 0.15, center: float | None = None, half_x: float | None = None) -> torch.Tensor:
   """胴体がクッションの前後の縁から clearance 以上離れた、平らな床の上にいるか。"""
   from xgo_lite import cushion as cushion_mod
 
   x = env.scene["robot"].data.root_link_pos_w[:, 0] - env.scene.env_origins[:, 0]
-  return (x - cushion_mod.CUSHION_X).abs() > cushion_mod.HALF_X + clearance
+  center = cushion_mod.CUSHION_X if center is None else center
+  half_x = cushion_mod.HALF_X if half_x is None else half_x
+  return (x - center).abs() > half_x + clearance
 
 
 def low_body_on_floor(env, min_height: float = 0.085, scale: float = 0.03) -> torch.Tensor:

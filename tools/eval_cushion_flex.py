@@ -37,6 +37,11 @@ def set_heading_hold(tw):
 JITTER = {"x": (-0.12, 0.0), "y": (-0.04, 0.04), "z": (0.0, 0.01), "yaw": (-0.2, 0.2)}  # 学習時の開始位置の範囲
 
 
+def geometry(kind):
+  """クッションの中心 x と、前後・左右の幅の半分 [m]。"""
+  return (C.ZABUTON_X, C.ZABUTON_HALF, C.ZABUTON_HALF) if kind == "zabuton" else (C.CUSHION_X, C.HALF_X, C.HALF_Y)
+
+
 def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, radius=0.008, mass=0.3, dt=0.002, kind="cushion", blanket_side=0.5, blanket_opts=None):
   cfg = load_env_cfg(task, play=True)
   cfg.scene.num_envs = num_envs
@@ -47,9 +52,11 @@ def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, rad
   cfg.scene.env_spacing = 0.0
   if kind == "blanket":
     mk = lambda: C.get_blanket_spec(**{"side": blanket_side, "young": young, **(blanket_opts or {})})
+  elif kind == "zabuton":
+    mk = lambda: C.get_zabuton_spec(height, young)
   else:
     mk = lambda: C.get_flex_spec(height, young, contact_tc=contact_tc, mass=mass)
-  cfg.scene.spec_fn = lambda spec: spec.attach(mk(), prefix="cushion/", frame=spec.worldbody.add_frame(pos=(C.CUSHION_X, 0, 0)))
+  cfg.scene.spec_fn = lambda spec: spec.attach(mk(), prefix="cushion/", frame=spec.worldbody.add_frame(pos=(geometry(kind)[0], 0, 0)))
   # 足先の高さのレイキャスト (報酬と critic の観測だけが使う) は flex に未対応でクラッシュするので外す。
   # 方策 (actor) の入力には関係しない。
   cfg.scene.sensors = tuple(x for x in cfg.scene.sensors if x.name != "foot_height_scan")
@@ -71,13 +78,16 @@ def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, rad
   cfg.sim.mujoco.timestep = dt
   cfg.sim.mujoco.integrator = "euler"
   cfg.decimation = round(0.02 / dt)
+  if kind == "zabuton":
+    C.use_discrete(cfg)
   cfg.sim.njmax = 3000  # flex は接触と拘束が多い
   cfg.sim.nconmax = 1500
   return cfg
 
 
-def run(task, ckpt, height, young, speed, num_envs, seconds, device, start_x, mass, dt, hold=False, jitter=False, seed=None):
-  cfg = make_cfg(task, height, young, speed, num_envs, start_x, mass=mass, dt=dt)
+def run(task, ckpt, height, young, speed, num_envs, seconds, device, start_x, mass, dt, hold=False, jitter=False, seed=None, kind="cushion"):
+  cx, hx, hy = geometry(kind)
+  cfg = make_cfg(task, height, young, speed, num_envs, start_x, mass=mass, dt=dt, kind=kind)
   if seed is not None:
     cfg.seed = seed
   if hold:
@@ -110,9 +120,9 @@ def run(task, ckpt, height, young, speed, num_envs, seconds, device, start_x, ma
     nan |= ~far & ~fell & ~(torch.isfinite(pos).all(dim=1) & torch.isfinite(act).all(dim=1))
     fell |= dones.bool() & ~far & ~nan
     live = ~far & ~fell & ~nan
-    side |= live & (x > C.CUSHION_X - C.HALF_X) & (y.abs() > C.HALF_Y)
-    far |= live & (x > C.CUSHION_X + C.HALF_X + 0.05)
-    floor = on_open_floor(uenv)
+    side |= live & (x > cx - hx) & (y.abs() > hy)
+    far |= live & (x > cx + hx + 0.05)
+    floor = on_open_floor(uenv, center=cx, half_x=hx)
     floor_n += floor.sum().item()
     if has_body:
       knee += (body_floor_contact(uenv, BODY_FLOOR)[floor] > 0).sum().item()
@@ -137,6 +147,7 @@ def main() -> None:
   ap.add_argument("--heading-hold", action="store_true", help="前方を向き続けるように旋回の指令を出す")
   ap.add_argument("--jitter", action="store_true", help="開始位置と向きを、学習時と同じ範囲でばらつかせる")
   ap.add_argument("--seed", type=int, default=None)
+  ap.add_argument("--zabuton", action="store_true", help="座布団 (dof=full、discrete 積分器) を使う。--mass と --dt は無視する")
   ap.add_argument("--device", default="cuda:0")
   args = ap.parse_args()
   ckpt = resolve_checkpoint(args.task, args.checkpoint)
@@ -144,7 +155,7 @@ def main() -> None:
   print(f"{'高さ[cm]':>8} {'ヤング率':>8} | {'越えた':>5} {'回り込み':>5} {'転倒':>5} {'未到達':>5} {'NaN':>5} {'床で膝':>5}")
   for h in args.heights:
     for y in args.youngs:
-      r = run(args.task, ckpt, h, y, args.speed, args.num_envs, args.seconds, args.device, args.start_x, args.mass, args.dt, args.heading_hold, args.jitter, args.seed)
+      r = run(args.task, ckpt, h, y, args.speed, args.num_envs, args.seconds, args.device, args.start_x, args.mass, args.dt, args.heading_hold, args.jitter, args.seed, "zabuton" if args.zabuton else "cushion")
       print(f"{h*100:8.1f} {y:8.0e} | " + " ".join(f"{v:7.2f}" for v in r), flush=True)
 
 
