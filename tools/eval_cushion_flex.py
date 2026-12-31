@@ -1,10 +1,11 @@
-"""画像なしの方策を、本物の柔軟体 (flex) のクッションの上で走らせて評価する (sim to sim の検証)。
+"""学習済みの方策を、本物の柔軟体 (flex) のクッションの上で走らせて評価する (sim to sim の検証)。
 
 学習は柔らかい箱で行っているので、変形するクッションでも越えられるかを見る。
-flex は Euler・刻み 0.002 s が必要なので、制御周期 0.02 s はそのままに decimation を 10 にする。
+flex は Euler・刻み 0.001 s で動かし、制御周期 0.02 s はそのままに decimation を 20 にする。
+割合の数え方は tools/eval_cushion.py と同じ (クッションの幅の中で越えたものだけを「越えた」とする)。
 
-    MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 python tools/eval_cushion_flex.py Xgo-Lite-Velocity-Cushion \\
-        --checkpoint <model.pt> --heights 0.02 0.03 0.04 --youngs 3e3 1e4
+    MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 python tools/eval_cushion_flex.py Xgo-Lite-Velocity-Cushion-Camera-V3 \\
+        --checkpoint <model.pt> --heights 0.04 0.05 --youngs 3e3 1e4 --heading-hold --jitter
 """
 import argparse
 import sys
@@ -22,6 +23,18 @@ from mjlab.envs import ManagerBasedRlEnv  # noqa: E402
 from mjlab.rl import MjlabOnPolicyRunner, RslRlVecEnvWrapper  # noqa: E402
 from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls  # noqa: E402
 from xgo_lite import cushion as C  # noqa: E402
+from xgo_lite.mdp import body_floor_contact, on_open_floor  # noqa: E402
+from xgo_lite.tasks.cushion_v3 import BODY_FLOOR, body_floor_sensor  # noqa: E402
+
+
+def set_heading_hold(tw):
+  """前方を向き続けるように旋回の指令を出す。"""
+  tw.heading_command, tw.ranges.heading, tw.rel_heading_envs = True, (0.0, 0.0), 1.0
+  tw.rel_forward_envs = tw.rel_world_envs = 0.0
+  tw.heading_control_stiffness, tw.ranges.ang_vel_z = 1.0, (-0.5, 0.5)
+
+
+JITTER = {"x": (-0.12, 0.0), "y": (-0.04, 0.04), "z": (0.0, 0.01), "yaw": (-0.2, 0.2)}  # 学習時の開始位置の範囲
 
 
 def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, radius=0.008, mass=0.3, dt=0.002, kind="cushion", blanket_side=0.5, blanket_opts=None):
@@ -63,8 +76,17 @@ def make_cfg(task, height, young, speed, num_envs, start_x, contact_tc=0.01, rad
   return cfg
 
 
-def run(task, ckpt, height, young, speed, num_envs, seconds, device, start_x, mass, dt):
+def run(task, ckpt, height, young, speed, num_envs, seconds, device, start_x, mass, dt, hold=False, jitter=False, seed=None):
   cfg = make_cfg(task, height, young, speed, num_envs, start_x, mass=mass, dt=dt)
+  if seed is not None:
+    cfg.seed = seed
+  if hold:
+    set_heading_hold(cfg.commands["twist"])
+  if jitter:
+    cfg.events["reset_base"].params["pose_range"] = dict(JITTER)
+  has_body = "-V2" in task or "-V3" in task  # すね・胴体の衝突形状があるタスク
+  if has_body and all(x.name != BODY_FLOOR for x in cfg.scene.sensors):
+    cfg.scene.sensors = tuple(cfg.scene.sensors) + (body_floor_sensor(),)
   agent_cfg = load_rl_cfg(task)
   env = ManagerBasedRlEnv(cfg=cfg, device=device)
   uenv = env
@@ -76,18 +98,28 @@ def run(task, ckpt, height, young, speed, num_envs, seconds, device, start_x, ma
   origin = uenv.scene.env_origins
   obs = env.get_observations()
   fell = torch.zeros(uenv.num_envs, dtype=torch.bool, device=device)
+  side, far, nan = torch.zeros_like(fell), torch.zeros_like(fell), torch.zeros_like(fell)
+  knee, floor_n = 0.0, 0.0
   for _ in range(int(seconds / uenv.step_dt)):
     with torch.no_grad():
       act = policy(obs)
     obs, _, dones, _ = env.step(act)
-    fell |= dones.bool()
-    x = robot.data.root_link_pos_w[:, 0] - origin[:, 0]
-  far = C.CUSHION_X + C.HALF_X
-  passed = (~fell) & (x > far + 0.05)
-  stuck = (~fell) & (x < C.CUSHION_X - C.HALF_X)
-  bad = (~torch.isfinite(x)).float().mean().item()
+    pos = robot.data.root_link_pos_w - origin
+    x, y = pos[:, 0], pos[:, 1]
+    # 発散した環境は、転倒や未到達に混ぜず、別に数える
+    nan |= ~far & ~fell & ~(torch.isfinite(pos).all(dim=1) & torch.isfinite(act).all(dim=1))
+    fell |= dones.bool() & ~far & ~nan
+    live = ~far & ~fell & ~nan
+    side |= live & (x > C.CUSHION_X - C.HALF_X) & (y.abs() > C.HALF_Y)
+    far |= live & (x > C.CUSHION_X + C.HALF_X + 0.05)
+    floor = on_open_floor(uenv)
+    floor_n += floor.sum().item()
+    if has_body:
+      knee += (body_floor_contact(uenv, BODY_FLOOR)[floor] > 0).sum().item()
+  over, around, stuck = far & ~side, far & side, ~far & ~fell & ~nan
   env.close()
-  return passed.float().mean().item(), fell.float().mean().item(), stuck.float().mean().item(), x.mean().item(), bad
+  return [t.float().mean().item() for t in (over, around, fell, stuck, nan)] + [
+    knee / max(floor_n, 1) if has_body else float("nan")]
 
 
 def main() -> None:
@@ -102,15 +134,18 @@ def main() -> None:
   ap.add_argument("--start-x", type=float, default=-0.06)
   ap.add_argument("--mass", type=float, default=0.3, help="クッションの質量 [kg]")
   ap.add_argument("--dt", type=float, default=0.001, help="シミュレーション刻み [s]。0.002 だとヤング率によっては発散する")
+  ap.add_argument("--heading-hold", action="store_true", help="前方を向き続けるように旋回の指令を出す")
+  ap.add_argument("--jitter", action="store_true", help="開始位置と向きを、学習時と同じ範囲でばらつかせる")
+  ap.add_argument("--seed", type=int, default=None)
   ap.add_argument("--device", default="cuda:0")
   args = ap.parse_args()
   ckpt = resolve_checkpoint(args.task, args.checkpoint)
   print("checkpoint:", ckpt)
-  print(f"{'高さ[cm]':>8} {'ヤング率':>8} | {'完走':>5} {'転倒':>5} {'手前で停止':>8} {'最終x[m]':>8} {'NaN':>4}")
+  print(f"{'高さ[cm]':>8} {'ヤング率':>8} | {'越えた':>5} {'回り込み':>5} {'転倒':>5} {'未到達':>5} {'NaN':>5} {'床で膝':>5}")
   for h in args.heights:
     for y in args.youngs:
-      p, f, s, x, bad = run(args.task, ckpt, h, y, args.speed, args.num_envs, args.seconds, args.device, args.start_x, args.mass, args.dt)
-      print(f"{h*100:8.1f} {y:8.0e} | {p:5.2f} {f:5.2f} {s:8.2f} {x:8.3f} {bad:4.2f}", flush=True)
+      r = run(args.task, ckpt, h, y, args.speed, args.num_envs, args.seconds, args.device, args.start_x, args.mass, args.dt, args.heading_hold, args.jitter, args.seed)
+      print(f"{h*100:8.1f} {y:8.0e} | " + " ".join(f"{v:7.2f}" for v in r), flush=True)
 
 
 if __name__ == "__main__":

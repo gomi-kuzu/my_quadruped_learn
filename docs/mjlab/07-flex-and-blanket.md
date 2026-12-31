@@ -33,26 +33,35 @@
 薄いクッションは作れない。頂点の半径 8 mm と、層の間隔の制約から、上面の高さは**約 3.4 cm が下限**
 (名目 2 cm、3 cm を指定しても 3.4 cm になる)。
 
-### 結果 (画像なしの方策、ヤング率 3e3 Pa、前進 0.2 m/s、12 秒)
+### 結果 (V2・V3、64 環境、前進 0.2 m/s、12 秒、`--heading-hold --jitter`)
 
-| 上面の高さ | 評価 (16 環境、固定の開始位置) |
-|---|---|
-| 3.4 cm | 完走 12%、転倒 81%、NaN 25%。**物理計算が不安定で、信用しない** |
-| 4.0 cm | 完走 75%、転倒 0%、手前で停止 12%、NaN 0% |
+割合の数え方は箱の評価と同じ (幅 40 cm の上を通ったものだけを「越えた」とする)。
 
-開始位置と向きをばらつかせて 6 本ずつ動画にしたところ (4 cm):
+| 上面 | ヤング率 | カメラあり V2 | カメラあり V3 | 画像なし V3 |
+|---|---|---|---|---|
+| 4 cm | 1e3 Pa | 94% (転倒 5%) | 94% (6%) | 97% (0%) |
+| 4 cm | 3e3 Pa | 100% (0%) | 89% (8%) | 88% (0%) |
+| 5 cm | 1e3 Pa | 89% (8%) | 77% (16%) | 55% (0%) |
+| 5 cm | 3e3 Pa | 86%、91% (12%、5%) | 61%、70% (34%、22%) | 50% (3%) |
 
-| 方策 | 越えた |
-|---|---|
-| 画像なし | 2/6 (縁で止まった 3、描画中に発散 1) |
-| カメラ画像あり | 5/6 (1 本はクッションに乗ったまま先に進めず) |
+- 2 つ並べた値は、乱数を変えて測り直したもの。V2 は 800 iteration、V3 は最終の checkpoint。
+- 同じ `--jitter` の条件で、カメラあり V3 は箱の 5 cm を 92〜97% 越える。柔軟体で落ちるのは、開始位置のばらつきではなく、変形するクッションとの違いによる。
+  V3 が V2 より落ちる理由は調べていない。
+- 画像なし V3 の失敗は、ほとんどが縁で止まるもの。
+- 上の条件では、発散 (BADQACC、NaN) は 0 だった。床での膝つきも 0%。
+- **ヤング率 1e4 Pa は評価できなかった。** 加速度の異常 (BADQACC) と接触候補のあふれが出て、時間内に終わらなかった。
 
-6 本ずつなので、差は目安。評価の固定の開始位置と動画のばらつきの条件が違うことも、数字が合わない理由かもしれない。
-同じ乱数でも、GPU の計算順序の違いで結果が変わることがある。
+### 以前の結果 (V1) について
+
+V1 の方策を 16 環境で測った「完走」の割合 (4 cm で 75% など) は、脇への回り込みを含むので取り下げる。
+3.4 cm は物理計算が不安定 (NaN 25%) で、もともと信用できない値だった。
 
 ### 注意
 
 - 初期の「全高さで 100% 完走」という結果は、足先が頂点をすり抜けていたので**無効**。
+- 接触の設定は、優先度の高い足先の球 (`priority=1`) の値が使われる。クッションの柔らかさは、弾性による変形で決まる。
+- 足先と膝が柔軟体に接触することは確認した。胴体の箱が接触するかは未確認。
+- カメラありの評価が `CUDA error: an illegal memory access` で落ちることがある (再実行で通った)。原因は未調査。
 - クッションは固定していない (pin は mjlab で使えなかった)。摩擦を 3 にして、押されて動くのを抑えている。
 
 ## 並列学習に使えるか (速度と VRAM)
@@ -119,12 +128,12 @@
 
 ```bash
 # 数値評価 (柔軟体クッション、ヤング率を変えて)
-CUDA_VISIBLE_DEVICES=0 python -u tools/eval_cushion_flex.py Xgo-Lite-Velocity-Cushion \\
-  --checkpoint <model.pt> --heights 0.04 --youngs 3e3 --num-envs 16
+CUDA_VISIBLE_DEVICES=0 python -u tools/eval_cushion_flex.py Xgo-Lite-Velocity-Cushion-Camera-V3 \
+  --checkpoint <model.pt> --heights 0.04 0.05 --youngs 1e3 3e3 --num-envs 64 --heading-hold --jitter
 
 # 動画 (毛布、2 層に折りたたむ)。出力は outputs/video/ へ
-MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 python -u tools/render_cushion.py Xgo-Lite-Velocity-Cushion \\
+MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=0 python -u tools/render_cushion.py Xgo-Lite-Velocity-Cushion \
   --checkpoint <model.pt> --flex --blanket --opts folds=2 --jitter --seed 0 --seconds 10 --out outputs/video/blanket.mp4
 ```
 
-カメラ付きの方策は、タスクを `Xgo-Lite-Velocity-Cushion-Camera` にして、`--device cuda:0` を付ける。
+タスクは checkpoint と同じものを指定する (V1〜V3、カメラの有無で入力の次元が違う)。V2・V3 では `--heading-hold` を付ける。

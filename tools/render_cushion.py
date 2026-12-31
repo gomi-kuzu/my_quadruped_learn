@@ -2,7 +2,8 @@
 
     MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=1 python tools/render_cushion.py Xgo-Lite-Velocity-Cushion-Camera \
         --checkpoint <model.pt> --height 0.04 --label camera --out outputs/video/camera_4cm.mp4
-左上にラベルを焼き込む。複数本の並べ方は tools/compare_videos.py。
+左上にラベルを焼き込む。カメラ付きのタスクでは、方策に入力している画像 (64x48) を右上に重ねる。
+複数本の並べ方は docs/mjlab/04-headless-tools.md。
 """
 import argparse
 import sys
@@ -16,7 +17,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from eval_policy import resolve_checkpoint  # noqa: E402
-from eval_cushion_flex import make_cfg as make_flex_cfg  # noqa: E402
+from eval_cushion_flex import JITTER, make_cfg as make_flex_cfg, set_heading_hold  # noqa: E402
 
 import xgo_lite.tasks  # noqa: F401,E402
 from mjlab.envs import ManagerBasedRlEnv  # noqa: E402
@@ -60,9 +61,7 @@ def main() -> None:
   tw = cfg.commands["twist"]
   tw.ranges.lin_vel_x, tw.ranges.lin_vel_y, tw.ranges.ang_vel_z = (args.speed,) * 2, (0.0, 0.0), (0.0, 0.0)
   if args.heading_hold:  # 前方を向き続けるように旋回の指令を出す
-    tw.heading_command, tw.ranges.heading, tw.rel_heading_envs = True, (0.0, 0.0), 1.0
-    tw.rel_forward_envs = tw.rel_world_envs = 0.0
-    tw.heading_control_stiffness, tw.ranges.ang_vel_z = 1.0, (-0.5, 0.5)
+    set_heading_hold(tw)
   tw.rel_standing_envs = 0.0
   cfg.curriculum = {}
   cfg.observations["actor"].enable_corruption = False
@@ -73,7 +72,7 @@ def main() -> None:
     cfg.events["reset_cushion"].params["pose_range"] = {"x": (0, 0), "y": (0, 0), "z": (dz, dz), "yaw": (0, 0)}
     cfg.events["cushion_softness"].params["ranges"] = (args.tau, args.tau)
   if args.jitter:
-    cfg.events["reset_base"].params["pose_range"] = {"x": (-0.12, 0.0), "y": (-0.04, 0.04), "z": (0.0, 0.01), "yaw": (-0.2, 0.2)}
+    cfg.events["reset_base"].params["pose_range"] = dict(JITTER)
   if args.seed is not None:
     cfg.seed = args.seed
   cfg.viewer.height, cfg.viewer.width = args.size[1], args.size[0]
@@ -101,6 +100,14 @@ def main() -> None:
     d.rectangle([0, 0, 250, 36], fill=(0, 0, 0))
     d.text((6, 4), (f"{args.label}  blanket" if args.blanket else f"{args.label}  cushion {args.height*100:.0f} cm"), fill=(255, 255, 255))
     d.text((6, 20), f"x = {x:+.2f} m", fill=(255, 220, 120))
+    if fell:  # 転倒すると環境が開始位置に戻るので、そのあとの映像と区別できるようにする
+      d.rectangle([0, img.height - 20, 200, img.height], fill=(180, 0, 0))
+      d.text((6, img.height - 16), "FELL (restarted)", fill=(255, 255, 255))
+    if "front_cam" in uenv.scene.sensors:
+      cam = uenv.scene["front_cam"].data.rgb[0].cpu().numpy().astype(np.uint8)
+      inset = Image.fromarray(cam).resize((128, 96), Image.NEAREST)
+      img.paste(inset, (img.width - 132, 4))
+      d.rectangle([img.width - 133, 3, img.width - 4, 100], outline=(255, 255, 255))
     frames.append(np.asarray(img))
   env.close()
   Path(args.out).parent.mkdir(parents=True, exist_ok=True)

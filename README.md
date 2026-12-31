@@ -18,10 +18,12 @@ models/xgo_lite2/
 xgo_lite/                  mjlab 用のロボット設定とタスク (MuJoCo Warp + RSL-RL)
   robot.py                 ロボット・アクチュエータ・初期姿勢・センサの定義
   cushion.py               クッション (柔らかい箱・flex の柔軟体) と毛布 (2D 柔軟体) の定義
-  mdp.py                   クッションの柔らかさ・高さを変えるイベント (mjlab 標準に無いもの)
+  mdp.py                   クッションのカリキュラムと、追加の報酬 (mjlab 標準に無いもの)
   tasks/velocity.py        平地の速度追従タスク `Xgo-Lite-Velocity-Flat`
   tasks/cushion.py         クッションを乗り越えるタスク `Xgo-Lite-Velocity-Cushion`
   tasks/cushion_camera.py  上に前面カメラ画像 (64x48 RGB) を入力に足した `Xgo-Lite-Velocity-Cushion-Camera`
+  tasks/cushion_v2.py      最大 5 cm、環境ごとの難易度、すね・胴体の衝突あり `…-Cushion-V2` / `…-Cushion-Camera-V2`
+  tasks/cushion_v3.py      V2 に、床で膝をつかせない報酬と入力の履歴を追加 `…-Cushion-V3` / `…-Cushion-Camera-V3`
 tools/                     評価・描画スクリプト (eval_policy / eval_cushion / eval_cushion_flex / render_cushion / camera_check)
 tools/cushion_feasibility/ 柔軟物 (flex) の最初の実現性確認スクリプト
 outputs/                   実験で作った動画 (video/)・画像 (image/)。git 管理外
@@ -72,13 +74,14 @@ mjlab は PyPI 版が MuJoCo 3.11 固定のため、MuJoCo 4.x 対応の main �
 ## 現状
 
 - 平地の速度追従: 前進・横移動は追従できる。後退と旋回は追従が弱い ([docs/mjlab/03](docs/mjlab/03-task-and-training.md))。
-- 柔らかい箱のクッション (最大 4 cm): 画像なしの方策は 4 cm で 34〜44%、カメラ画像ありは 69〜84% が越える。
-- 柔軟体 (flex) のクッション・毛布での sim-to-sim 確認: 学習した方策をそのまま歩かせて挙動を見るところまで済み ([docs/mjlab/07](docs/mjlab/07-flex-and-blanket.md))。
+- 柔らかい箱のクッション (5 cm): カメラ画像ありの方策 (V2・V3) は、最も硬い条件で 81〜92%、それ以外で 93〜98% が越える。
+  画像なし (V3) は、柔らかければ 98〜100% 越えるが、硬いと 2〜19% ([docs/mjlab/05](docs/mjlab/05-soft-objects.md))。
+- 柔軟体 (flex) のクッション (5 cm) での sim-to-sim 確認: カメラ画像ありの V2 は 86〜91%、V3 は 61〜77% が越える。毛布は挙動を見るところまで ([docs/mjlab/07](docs/mjlab/07-flex-and-blanket.md))。
 
 ## 今後
 
 - 平地歩行の改善 (後退、旋回)。足上げの報酬の見直し
-- 柔軟体・毛布を学習に入れられるか (環境数と速度) の確認
+- 柔軟体のクッションでの転倒を減らす
 - カメラ画像のランダマイズ (明るさ・色・ノイズ・遅延)
 - アクチュエータ (kp, kv, トルク上限) を実機のステップ応答から同定する
 - 実機の畳みアーム姿勢の測定、ドメインランダマイズと遅延の設定、実機へのデプロイ (Sim2Real)

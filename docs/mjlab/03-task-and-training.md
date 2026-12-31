@@ -1,12 +1,14 @@
 # 03. タスクと学習
 
-タスクは 3 つあり、前のタスクを土台に重ねている。
+前のタスクを土台に重ねている。
 
 | タスク ID | 内容 | 詳細 |
 |---|---|---|
 | `Xgo-Lite-Velocity-Flat` | 平地の速度追従 | この文書 |
 | `Xgo-Lite-Velocity-Cushion` | 上に、柔らかい箱のクッションを置く | [05-soft-objects.md](05-soft-objects.md) |
 | `Xgo-Lite-Velocity-Cushion-Camera` | 上に、前面カメラの画像を入力に足す | [06-camera.md](06-camera.md) |
+| `Xgo-Lite-Velocity-Cushion-V2`、`…-Cushion-Camera-V2` | 最大 5 cm、環境ごとの難易度、すね・胴体の衝突あり | [05-soft-objects.md](05-soft-objects.md) |
+| `Xgo-Lite-Velocity-Cushion-V3`、`…-Cushion-Camera-V3` | V2 に、床で膝をつかせない報酬と、過去 5 回分の入力を追加 | [05-soft-objects.md](05-soft-objects.md) |
 
 ## 平地タスク `Xgo-Lite-Velocity-Flat`
 
@@ -38,8 +40,8 @@ CUDA_VISIBLE_DEVICES=0 python -m mjlab.scripts.train Xgo-Lite-Velocity-Flat \
 ```
 
 - ログと checkpoint は `logs/rsl_rl/<experiment_name>/<日時>/` に出る (`.gitignore` で除外済み)。
-  `experiment_name` は、平地が `xgo_lite_velocity_flat`、クッションが `xgo_lite_velocity_cushion`、カメラが `xgo_lite_velocity_cushion_camera`。
-- 8192 並列で 3000 iteration は約 40 分。カメラ付きは 2048 並列までで、約 2 時間 (1500 iteration)。
+  `experiment_name` は、平地が `xgo_lite_velocity_flat`、クッションが `xgo_lite_velocity_cushion`、カメラが `xgo_lite_velocity_cushion_camera`。V2・V3 は `_v2`、`_v2_camera`、`_v3`、`_v3_camera` が付く。
+- 8192 並列で 3000 iteration は約 40 分。カメラ付きは 2048 並列までで、約 2 時間 (V1、1500 iteration)。カメラ付き V3 は 2500 iteration で約 3 時間 20 分。
 - 動作確認だけなら `--agent.max-iterations 10` 程度で回す。
 - 長く回すときは `setsid nohup ... &` で切り離して起動する (起動したセッションが終わっても止まらないようにするため)。
 

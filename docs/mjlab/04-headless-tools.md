@@ -62,9 +62,17 @@ CUDA_VISIBLE_DEVICES=0 python tools/eval_policy.py Xgo-Lite-Velocity-Flat --chec
 
 | スクリプト | 内容 |
 |---|---|
-| [tools/eval_cushion.py](../../tools/eval_cushion.py) | 箱のクッション。高さ × 柔らかさ (時定数) ごとに、越えた/転倒/手前で停止の割合 |
-| [tools/eval_cushion_flex.py](../../tools/eval_cushion_flex.py) | 柔軟体のクッション (高さ × ヤング率)。NaN の割合も出す |
-| [tools/render_cushion.py](../../tools/render_cushion.py) | 横から見た動画。箱・柔軟体 (`--flex`)・毛布 (`--flex --blanket`)。乱数 `--seed`、開始位置のばらつき `--jitter` |
+| [tools/eval_cushion.py](../../tools/eval_cushion.py) | 箱のクッション。高さ × 柔らかさ (時定数) ごとに、越えた/回り込み/転倒/未到達の割合と、床での膝つき・胴体の高さ |
+| [tools/eval_cushion_flex.py](../../tools/eval_cushion_flex.py) | 柔軟体のクッション (高さ × ヤング率)。割合の数え方は同じ。発散 (NaN) は別に数える |
+| [tools/render_cushion.py](../../tools/render_cushion.py) | 横から見た動画。箱・柔軟体 (`--flex`)・毛布 (`--flex --blanket`)。乱数 `--seed`。カメラ付きのタスクでは、方策に入力している画像を右上に重ねる |
+
+3 つに共通のオプション:
+
+- `--heading-hold`: 前方を向き続けるように旋回の指令を出す。**V2・V3 はこの指令で学習しているので、付けて評価する**
+  (付けないと旋回の指令が 0 になり、向きのずれが直らない)。
+- `--jitter`: 開始位置と向きを、学習時と同じ範囲でばらつかせる。付けないと、全環境が同じ位置から始まる。
+
+「越えた」は、クッションの幅の中を通って向こう側に着いたものだけを数える。脇を通ったものは「回り込み」に分ける。
 
 詳細は [05-soft-objects.md](05-soft-objects.md)、[07-flex-and-blanket.md](07-flex-and-blanket.md)。
 複数の動画を並べるときは、同梱の ffmpeg の `xstack` で 1 本にまとめた。

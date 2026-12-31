@@ -24,7 +24,7 @@ from xgo_lite.mdp import body_floor_contact, on_open_floor
 from xgo_lite.tasks.cushion_v3 import BODY_FLOOR, body_floor_sensor  # noqa: E402
 
 
-def run(task, ckpt, height, tau, speed, num_envs, seconds, device, start_x, hold=False, half_y=C.HALF_Y, body_collision=False, priority=0):
+def run(task, ckpt, height, tau, speed, num_envs, seconds, device, start_x, hold=False, half_y=C.HALF_Y, body_collision=False, priority=0, jitter=False):
   cfg = load_env_cfg(task, play=True)
   agent_cfg = load_rl_cfg(task)
   cfg.scene.num_envs = num_envs
@@ -49,6 +49,8 @@ def run(task, ckpt, height, tau, speed, num_envs, seconds, device, start_x, hold
   cfg.observations["actor"].enable_corruption = False
   mid = sum(C.TOP_HEIGHT_RANGE) / 2
   cfg.events["reset_base"].params["pose_range"] = {"x": (start_x, start_x), "y": (0, 0), "z": (0.0, 0.0), "yaw": (0, 0)}
+  if jitter:  # 学習時の開始位置の範囲
+    cfg.events["reset_base"].params["pose_range"] = {"x": (-0.12, 0.0), "y": (-0.04, 0.04), "z": (0.0, 0.01), "yaw": (-0.2, 0.2)}
   cfg.events["reset_cushion"].params["pose_range"] = {"x": (0, 0), "y": (0, 0), "z": (height - mid, height - mid), "yaw": (0, 0)}
   cfg.events["cushion_softness"].params["ranges"] = (tau, tau)
 
@@ -98,6 +100,7 @@ def main() -> None:
   ap.add_argument("--seconds", type=float, default=12.0)
   ap.add_argument("--start-x", type=float, default=-0.06)
   ap.add_argument("--heading-hold", action="store_true", help="前方を向き続けるように旋回の指令を出す")
+  ap.add_argument("--jitter", action="store_true", help="開始位置と向きを、学習時と同じ範囲でばらつかせる")
   ap.add_argument("--half-y", type=float, default=C.HALF_Y, help="クッションの幅の半分 [m]")
   ap.add_argument("--body-collision", action="store_true", help="胴体・もも・すねの衝突も有効にする")
   ap.add_argument("--cushion-priority", type=int, default=2, help="足先の priority は 1。0 だとクッションの柔らかさが無視される (V1 の学習時の設定)")
@@ -108,7 +111,7 @@ def main() -> None:
   print(f"{'高さ[cm]':>8} {'時定数':>6} | {'越えた':>5} {'回り込み':>5} {'転倒':>5} {'未到達':>5} {'床で膝':>5} {'胴体高cm':>6}")
   for h in args.heights:
     for tau in args.taus:
-      r = run(args.task, ckpt, h, tau, args.speed, args.num_envs, args.seconds, args.device, args.start_x, args.heading_hold, args.half_y, args.body_collision, args.cushion_priority)
+      r = run(args.task, ckpt, h, tau, args.speed, args.num_envs, args.seconds, args.device, args.start_x, args.heading_hold, args.half_y, args.body_collision, args.cushion_priority, args.jitter)
       print(f"{h*100:8.1f} {tau:6.2f} | " + " ".join(f"{v:7.2f}" for v in r), flush=True)
 
 
