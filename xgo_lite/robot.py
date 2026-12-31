@@ -1,6 +1,7 @@
 """XGO-Lite (Lite3 流用モデル、Lite2 実機に合わせ済み) の mjlab ロボット設定."""
 
 import math
+from dataclasses import replace
 from pathlib import Path
 
 import mujoco
@@ -28,7 +29,25 @@ FOOT_RADIUS = 0.009
 IMU_POS = (0.009, 0.0, 0.002)
 
 
-def get_spec() -> mujoco.MjSpec:
+def _add_body_collision(spec: mujoco.MjSpec) -> None:
+  """胴体・もも・すねに、メッシュの形に合わせた簡単な衝突形状を足す (寸法はメッシュの断面から)。"""
+  common = dict(contype=0, conaffinity=1, condim=3, friction=[0.5, 0.02, 0.01], group=3, rgba=[0.3, 0.6, 1, 0.4], density=0)
+  capsule = mujoco.mjtGeom.mjGEOM_CAPSULE
+  for leg in LEGS:
+    s = FOOT_Y_SIGN[leg]
+    y = FOOT_POS[1] * s
+    shank, thigh = spec.body(f"{leg}_shank"), spec.body(f"{leg}_thigh")
+    shank.add_geom(name=f"{leg}_knee_collision", type=capsule, size=[0.008, 0, 0],
+                   fromto=[0.006, y, -0.010, 0.018, y, -0.012], **common)
+    shank.add_geom(name=f"{leg}_shin_collision", type=capsule, size=[0.0047, 0, 0],
+                   fromto=[0.024, y, -0.0095, 0.058, y, -0.001], **common)
+    thigh.add_geom(name=f"{leg}_thigh_collision", type=capsule, size=[0.007, 0, 0],
+                   fromto=[0.0, 0.017 * s, -0.058, 0.0, 0.017 * s, 0.0], **common)
+  spec.body("body").add_geom(name="trunk_collision", type=mujoco.mjtGeom.mjGEOM_BOX,
+                             size=[0.101, 0.034, 0.031], pos=[0.0087, 0, 0.009], **common)
+
+
+def get_spec(body_collision: bool = False) -> mujoco.MjSpec:
   spec = mujoco.MjSpec.from_file(str(XGO_XML))
 
   # メッシュはすべて見た目専用にする。衝突は足先の球だけ。
@@ -58,6 +77,9 @@ def get_spec() -> mujoco.MjSpec:
       group=3,
     )
     shank.add_site(name=leg, pos=foot_pos, size=[0.004, 0, 0], group=5)
+
+  if body_collision:
+    _add_body_collision(spec)
 
   body = spec.body("body")
   body.add_site(name="imu", pos=list(IMU_POS), size=[0.005, 0, 0], group=5)
@@ -122,11 +144,12 @@ XGO_ARTICULATION = EntityArticulationInfoCfg(
 XGO_ACTION_SCALE = 0.3
 
 
-def get_xgo_robot_cfg() -> EntityCfg:
+def get_xgo_robot_cfg(body_collision: bool = False) -> EntityCfg:
   return EntityCfg(
     init_state=INIT_STATE,
-    collisions=(FEET_ONLY_COLLISION,),
-    spec_fn=get_spec,
+    # 既定では他の geom の衝突が無効にされるので、body_collision のときは残す。
+    collisions=(replace(FEET_ONLY_COLLISION, disable_other_geoms=not body_collision),),
+    spec_fn=lambda: get_spec(body_collision),
     articulation=XGO_ARTICULATION,
   )
 

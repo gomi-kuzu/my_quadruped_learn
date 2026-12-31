@@ -20,28 +20,28 @@ CUSHION_X = 0.45
 SOLREF_TIMECONST_RANGE = (0.03, 0.12)
 
 
-def get_spec() -> mujoco.MjSpec:
+def get_spec(half_y: float = HALF_Y, priority: int = 0) -> mujoco.MjSpec:
   # solmix は MjSpec の Python API に無いので XML で書く。
   # solmix を大きくすると、足先 (solmix=1) との接触でクッション側の柔らかさが支配的になる。
   return mujoco.MjSpec.from_string(f"""
 <mujoco>
   <worldbody>
     <body name="cushion">
-      <geom name="cushion_box" type="box" size="{HALF_X} {HALF_Y} {HALF_Z}"
+      <geom name="cushion_box" type="box" size="{HALF_X} {half_y} {HALF_Z}"
             rgba="0.9 0.5 0.3 1" contype="1" conaffinity="0" condim="3"
-            friction="0.8 0.02 0.01" solref="0.06 1" solimp="0.5 0.9 0.01 0.5 2" solmix="100"/>
+            friction="0.8 0.02 0.01" solref="0.06 1" solimp="0.5 0.9 0.01 0.5 2" solmix="100" priority="{priority}"/>
     </body>
   </worldbody>
 </mujoco>
 """)
 
 
-def get_cushion_cfg() -> EntityCfg:
+def get_cushion_cfg(half_y: float = HALF_Y, priority: int = 0) -> EntityCfg:
   top = sum(TOP_HEIGHT_RANGE) / 2
   return EntityCfg(
     # 初期位置: ロボット (原点) の 0.18 m 前。z は上面が平均の高さになるようにする。
     init_state=EntityCfg.InitialStateCfg(pos=(CUSHION_X, 0.0, top - HALF_Z)),
-    spec_fn=get_spec,
+    spec_fn=lambda: get_spec(half_y, priority),
   )
 
 

@@ -18,15 +18,32 @@ import xgo_lite.tasks  # noqa: F401,E402
 from mjlab.envs import ManagerBasedRlEnv  # noqa: E402
 from mjlab.rl import MjlabOnPolicyRunner, RslRlVecEnvWrapper  # noqa: E402
 from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls  # noqa: E402
-from xgo_lite import cushion as C  # noqa: E402
+from xgo_lite.robot import get_xgo_robot_cfg
+from xgo_lite import cushion as C
+from xgo_lite.mdp import body_floor_contact, on_open_floor
+from xgo_lite.tasks.cushion_v3 import BODY_FLOOR, body_floor_sensor  # noqa: E402
 
 
-def run(task, ckpt, height, tau, speed, num_envs, seconds, device, start_x):
+def run(task, ckpt, height, tau, speed, num_envs, seconds, device, start_x, hold=False, half_y=C.HALF_Y, body_collision=False, priority=0):
   cfg = load_env_cfg(task, play=True)
   agent_cfg = load_rl_cfg(task)
   cfg.scene.num_envs = num_envs
+  cfg.scene.entities["cushion"] = C.get_cushion_cfg(half_y=half_y, priority=priority)
+  # 床についた膝・すね・もも・胴体を数えるセンサ (衝突形状があるタスクだけ)。
+  has_body = body_collision or "-V2" in task or "-V3" in task
+  if has_body and all(x.name != BODY_FLOOR for x in cfg.scene.sensors):
+    cfg.scene.sensors = tuple(cfg.scene.sensors) + (body_floor_sensor(),)
+  if body_collision:
+    cfg.scene.entities["robot"] = get_xgo_robot_cfg(body_collision=True)
   tw = cfg.commands["twist"]
   tw.ranges.lin_vel_x, tw.ranges.lin_vel_y, tw.ranges.ang_vel_z = (speed, speed), (0.0, 0.0), (0.0, 0.0)
+  tw.heading_command = hold
+  tw.ranges.heading = (0.0, 0.0) if hold else None
+  tw.rel_heading_envs = 1.0 if hold else 0.0
+  tw.rel_forward_envs = tw.rel_world_envs = 0.0
+  if hold:  # 前方を向き続けるように旋回の指令を出す
+    tw.heading_control_stiffness = 1.0
+    tw.ranges.ang_vel_z = (-0.5, 0.5)
   tw.rel_standing_envs = 0.0
   cfg.curriculum = {}
   cfg.observations["actor"].enable_corruption = False
@@ -46,19 +63,28 @@ def run(task, ckpt, height, tau, speed, num_envs, seconds, device, start_x):
   origin = uenv.scene.env_origins
   obs = env.get_observations()
   fell = torch.zeros(uenv.num_envs, dtype=torch.bool, device=device)
-  max_x = torch.full((uenv.num_envs,), -9.0, device=device)
+  side = torch.zeros_like(fell)  # クッションの横へはみ出した
+  far = torch.zeros_like(fell)  # 向こう側に着いた
+  knee, height, floor_n = 0.0, 0.0, 0.0  # 平らな床の上にいるときの、膝などの接触と胴体の高さ
   for _ in range(int(seconds / uenv.step_dt)):
     with torch.no_grad():
       act = policy(obs)
     obs, _, dones, _ = env.step(act)
-    fell |= dones.bool()
-    x = (robot.data.root_link_pos_w[:, 0] - origin[:, 0])
-    max_x = torch.maximum(max_x, torch.where(fell, torch.full_like(x, -9.0), x))
-  cushion_far = C.CUSHION_X + C.HALF_X
-  passed = (~fell) & (x > cushion_far + 0.05)
-  stuck = (~fell) & (x < C.CUSHION_X - C.HALF_X)  # クッションの手前で止まっている
+    fell |= dones.bool() & ~far
+    pos = robot.data.root_link_pos_w - origin
+    x, y = pos[:, 0], pos[:, 1]
+    floor = on_open_floor(uenv)
+    floor_n += floor.sum().item()
+    height += pos[floor, 2].sum().item()
+    if has_body:
+      knee += (body_floor_contact(uenv, BODY_FLOOR)[floor] > 0).sum().item()
+    live = ~far & ~fell
+    side |= live & (x > C.CUSHION_X - C.HALF_X) & (y.abs() > half_y)
+    far |= live & (x > C.CUSHION_X + C.HALF_X + 0.05)
+  over, around, stuck = far & ~side, far & side, ~far & ~fell
   env.close()
-  return passed.float().mean().item(), fell.float().mean().item(), stuck.float().mean().item(), x.mean().item()
+  return [t.float().mean().item() for t in (over, around, fell, stuck)] + [
+    knee / max(floor_n, 1) if has_body else float("nan"), 100 * height / max(floor_n, 1)]
 
 
 def main() -> None:
@@ -71,15 +97,19 @@ def main() -> None:
   ap.add_argument("--num-envs", type=int, default=32)
   ap.add_argument("--seconds", type=float, default=12.0)
   ap.add_argument("--start-x", type=float, default=-0.06)
+  ap.add_argument("--heading-hold", action="store_true", help="前方を向き続けるように旋回の指令を出す")
+  ap.add_argument("--half-y", type=float, default=C.HALF_Y, help="クッションの幅の半分 [m]")
+  ap.add_argument("--body-collision", action="store_true", help="胴体・もも・すねの衝突も有効にする")
+  ap.add_argument("--cushion-priority", type=int, default=2, help="足先の priority は 1。0 だとクッションの柔らかさが無視される (V1 の学習時の設定)")
   ap.add_argument("--device", default="cuda:0")
   args = ap.parse_args()
   ckpt = resolve_checkpoint(args.task, args.checkpoint)
   print("checkpoint:", ckpt)
-  print(f"{'高さ[cm]':>8} {'時定数':>6} | {'完走':>5} {'転倒':>5} {'手前で停止':>8} {'最終x[m]':>8}")
+  print(f"{'高さ[cm]':>8} {'時定数':>6} | {'越えた':>5} {'回り込み':>5} {'転倒':>5} {'未到達':>5} {'床で膝':>5} {'胴体高cm':>6}")
   for h in args.heights:
     for tau in args.taus:
-      p, f, s, x = run(args.task, ckpt, h, tau, args.speed, args.num_envs, args.seconds, args.device, args.start_x)
-      print(f"{h*100:8.1f} {tau:6.2f} | {p:5.2f} {f:5.2f} {s:8.2f} {x:8.3f}", flush=True)
+      r = run(args.task, ckpt, h, tau, args.speed, args.num_envs, args.seconds, args.device, args.start_x, args.heading_hold, args.half_y, args.body_collision, args.cushion_priority)
+      print(f"{h*100:8.1f} {tau:6.2f} | " + " ".join(f"{v:7.2f}" for v in r), flush=True)
 
 
 if __name__ == "__main__":

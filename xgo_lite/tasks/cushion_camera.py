@@ -47,8 +47,8 @@ def forward_camera_quat() -> tuple[float, float, float, float]:
   return tuple(float(q) for q in quat)
 
 
-def xgo_lite_cushion_camera_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-  cfg = xgo_lite_cushion_env_cfg(play=play)
+def xgo_lite_cushion_camera_env_cfg(play: bool = False, base=xgo_lite_cushion_env_cfg) -> ManagerBasedRlEnvCfg:
+  cfg = base(play=play)
 
   cam = CameraSensorCfg(
     name="front_cam",

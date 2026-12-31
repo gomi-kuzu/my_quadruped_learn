@@ -40,6 +40,7 @@ def main() -> None:
   ap.add_argument("--jitter", action="store_true", help="ロボットの開始位置と向きを、学習時と同じ範囲でばらつかせる")
   ap.add_argument("--blanket", action="store_true", help="クッションの代わりに毛布 (2D 柔軟体) を床に広げる (--flex と併用)")
   ap.add_argument("--opts", nargs="*", default=[], help="毛布のパラメータ key=value (thickness= mass= side= damping= drop_height= tilt_deg=)")
+  ap.add_argument("--heading-hold", action="store_true", help="前方を向き続けるように旋回の指令を出す")
   ap.add_argument("--label", default="")
   ap.add_argument("--azimuth", type=float, default=90.0)
   ap.add_argument("--distance", type=float, default=0.9)
@@ -58,6 +59,10 @@ def main() -> None:
   cfg.scene.num_envs = 1
   tw = cfg.commands["twist"]
   tw.ranges.lin_vel_x, tw.ranges.lin_vel_y, tw.ranges.ang_vel_z = (args.speed,) * 2, (0.0, 0.0), (0.0, 0.0)
+  if args.heading_hold:  # 前方を向き続けるように旋回の指令を出す
+    tw.heading_command, tw.ranges.heading, tw.rel_heading_envs = True, (0.0, 0.0), 1.0
+    tw.rel_forward_envs = tw.rel_world_envs = 0.0
+    tw.heading_control_stiffness, tw.ranges.ang_vel_z = 1.0, (-0.5, 0.5)
   tw.rel_standing_envs = 0.0
   cfg.curriculum = {}
   cfg.observations["actor"].enable_corruption = False
